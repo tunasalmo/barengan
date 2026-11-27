@@ -1,0 +1,115 @@
+import "server-only";
+import { createClient } from "@/lib/supabase/server";
+import type {
+  BalancesResult,
+  Contribution,
+  Expense,
+  Plan,
+  PlanBudget,
+  PlanMember,
+  Profile,
+  Settlement,
+  SettlementsResult,
+} from "@/lib/types";
+
+export async function getCurrentProfile(): Promise<Profile | null> {
+  const supabase = createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return null;
+  const { data } = await supabase.from("profiles").select("*").eq("id", user.id).single();
+  return (data as Profile) ?? null;
+}
+
+export interface MyPlanRow {
+  role: string;
+  target_amount: number;
+  plans: Plan;
+}
+
+export async function listMyPlans(): Promise<MyPlanRow[]> {
+  const supabase = createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return [];
+  const { data } = await supabase
+    .from("plan_members")
+    .select("role, target_amount, plans(*)")
+    .eq("user_id", user.id)
+    .eq("status", "active")
+    .order("joined_at", { ascending: false });
+  return ((data ?? []) as unknown as MyPlanRow[]).filter((r) => r.plans);
+}
+
+export async function getPlan(id: string): Promise<Plan | null> {
+  const supabase = createClient();
+  const { data } = await supabase.from("plans").select("*").eq("id", id).single();
+  return (data as Plan) ?? null;
+}
+
+export async function getMembers(planId: string): Promise<PlanMember[]> {
+  const supabase = createClient();
+  const { data } = await supabase
+    .from("plan_members")
+    .select("*, profile:profiles(full_name)")
+    .eq("plan_id", planId)
+    .order("joined_at", { ascending: true });
+  return (data ?? []) as unknown as PlanMember[];
+}
+
+export async function getBudgets(planId: string): Promise<PlanBudget[]> {
+  const supabase = createClient();
+  const { data } = await supabase
+    .from("plan_budgets")
+    .select("*")
+    .eq("plan_id", planId)
+    .order("sort_order", { ascending: true });
+  return (data ?? []) as PlanBudget[];
+}
+
+export async function getContributions(planId: string): Promise<Contribution[]> {
+  const supabase = createClient();
+  const { data } = await supabase
+    .from("contributions")
+    .select("*")
+    .eq("plan_id", planId)
+    .order("created_at", { ascending: false });
+  return (data ?? []) as Contribution[];
+}
+
+export async function getExpenses(planId: string): Promise<Expense[]> {
+  const supabase = createClient();
+  const { data } = await supabase
+    .from("expenses")
+    .select("*")
+    .eq("plan_id", planId)
+    .is("deleted_at", null)
+    .order("spent_at", { ascending: false });
+  return (data ?? []) as Expense[];
+}
+
+export async function getSettlements(planId: string): Promise<Settlement[]> {
+  const supabase = createClient();
+  const { data } = await supabase
+    .from("settlements")
+    .select("*")
+    .eq("plan_id", planId)
+    .order("created_at", { ascending: false });
+  return (data ?? []) as Settlement[];
+}
+
+export async function computeBalances(planId: string): Promise<BalancesResult | null> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("compute_balances", { p_plan_id: planId });
+  if (error) return null;
+  return data as BalancesResult;
+}
+
+export async function suggestSettlements(planId: string): Promise<SettlementsResult | null> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("suggest_settlements", { p_plan_id: planId });
+  if (error) return null;
+  return data as SettlementsResult;
+}

@@ -1,0 +1,141 @@
+"use client";
+import { Plus, Scale } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+import { recordExpenseAction } from "@/app/actions/plans";
+import { useProofForm } from "@/components/plans/use-proof-form";
+import { SubmitButton } from "@/components/auth/submit-button";
+import { Amount } from "@/components/money";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Input, Select } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { parseRupiah } from "@/lib/domain/money";
+import { equalSplit } from "@/lib/domain/split";
+import { newIdempotencyKey } from "@/lib/utils";
+import type { PlanMember } from "@/lib/types";
+
+export function ExpenseDialog({ planId, members, usesFund }: { planId: string; members: PlanMember[]; usesFund: boolean }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const { state, handleSubmit, uploading, uploadError, pending } = useProofForm(recordExpenseAction, planId);
+  const [key, setKey] = useState(() => newIdempotencyKey());
+  const [amount, setAmount] = useState("");
+  const [payerType, setPayerType] = useState<"fund" | "member">(usesFund ? "fund" : "member");
+  const [splits, setSplits] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    if (state.ok) {
+      setOpen(false);
+      setAmount("");
+      setSplits({});
+      setKey(newIdempotencyKey());
+      router.refresh();
+    }
+  }, [state.ok, router]);
+
+  const parsedAmount = parseRupiah(amount) ?? 0;
+  const splitSum = useMemo(
+    () => members.reduce((a, m) => a + (parseRupiah(splits[m.id] ?? "") ?? 0), 0),
+    [members, splits],
+  );
+
+  function divideEqually() {
+    if (parsedAmount <= 0) return;
+    const parts = equalSplit(parsedAmount, members.length);
+    const next: Record<string, string> = {};
+    members.forEach((m, i) => { next[m.id] = String(parts[i]); });
+    setSplits(next);
+  }
+
+  const splitsJson = JSON.stringify(
+    members.map((m) => ({ member_id: m.id, amount: parseRupiah(splits[m.id] ?? "") ?? 0 })),
+  );
+  const valid = parsedAmount > 0 && splitSum === parsedAmount;
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild><Button size="sm"><Plus /> Catat pengeluaran</Button></DialogTrigger>
+      <DialogContent className="max-w-xl">
+        <DialogHeader><DialogTitle>Catat pengeluaran</DialogTitle></DialogHeader>
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          <input type="hidden" name="plan_id" value={planId} />
+          <input type="hidden" name="idempotency_key" value={key} />
+          <input type="hidden" name="splits" value={splitsJson} />
+          <input type="hidden" name="payer_type" value={payerType} />
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="name">Nama pengeluaran</Label>
+            <Input id="name" name="name" required placeholder="Sewa villa" />
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="amount">Nominal (Rp)</Label>
+              <Input id="amount" name="amount" inputMode="numeric" required value={amount}
+                onChange={(e) => setAmount(e.target.value)} className="tabular-nums" />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="spent_at">Tanggal</Label>
+              <Input id="spent_at" name="spent_at" type="date" />
+            </div>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="payer">Sumber dana</Label>
+            <Select id="payer" value={payerType} onChange={(e) => setPayerType(e.target.value as "fund" | "member")}>
+              {usesFund ? <option value="fund">Kas bersama</option> : null}
+              <option value="member">Dibayar anggota</option>
+            </Select>
+          </div>
+          {payerType === "member" ? (
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="payer_member_id">Yang membayar</Label>
+              <Select id="payer_member_id" name="payer_member_id" required>
+                {members.map((m) => <option key={m.id} value={m.id}>{m.profile?.full_name ?? "Anggota"}</option>)}
+              </Select>
+            </div>
+          ) : null}
+
+          <div className="rounded-lg border border-line p-3">
+            <div className="mb-2 flex items-center justify-between">
+              <span className="text-sm font-medium text-ink">Tanggungan per anggota</span>
+              <Button type="button" variant="secondary" size="sm" onClick={divideEqually} disabled={parsedAmount <= 0}>
+                <Scale /> Bagi rata
+              </Button>
+            </div>
+            <div className="flex flex-col gap-2">
+              {members.map((m) => (
+                <div key={m.id} className="flex items-center gap-2">
+                  <span className="flex-1 truncate text-sm text-ink">{m.profile?.full_name ?? "Anggota"}</span>
+                  <Input
+                    aria-label={`Tanggungan ${m.profile?.full_name ?? ""}`}
+                    value={splits[m.id] ?? ""}
+                    onChange={(e) => setSplits((s) => ({ ...s, [m.id]: e.target.value }))}
+                    inputMode="numeric"
+                    placeholder="0"
+                    className="w-36 text-right tabular-nums"
+                  />
+                </div>
+              ))}
+            </div>
+            <div className="mt-2 flex items-center justify-between border-t border-line pt-2 text-sm">
+              <span className="text-ink-soft">Total tanggungan</span>
+              <span className={splitSum === parsedAmount && parsedAmount > 0 ? "font-semibold text-primary-dark" : "font-semibold text-danger"}>
+                <Amount value={splitSum} /> / <Amount value={parsedAmount} />
+              </span>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="proof">Bukti / struk (opsional)</Label>
+            <Input id="proof" name="proof" type="file" accept="image/jpeg,image/png,application/pdf"
+              className="h-auto py-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-primary-soft file:px-3 file:py-1 file:text-sm file:font-medium file:text-primary-dark" />
+            <p className="text-xs text-ink-soft">JPG, PNG, atau PDF, maksimal 5 MB.</p>
+          </div>
+
+          {uploadError ? <p className="text-sm text-danger">{uploadError}</p> : null}
+          {state.error ? <p className="text-sm text-danger">{state.error}</p> : null}
+          <SubmitButton disabled={!valid || uploading || pending}>{uploading ? "Mengunggah…" : "Simpan pengeluaran"}</SubmitButton>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

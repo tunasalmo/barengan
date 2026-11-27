@@ -1,0 +1,336 @@
+import { notFound } from "next/navigation";
+import { ArrowRight, Wallet } from "lucide-react";
+import { ContributionDialog } from "@/components/plans/contribution-dialog";
+import { ExpenseDialog } from "@/components/plans/expense-dialog";
+import { InviteButton } from "@/components/plans/invite-button";
+import { MemberActions } from "@/components/plans/member-actions";
+import { ConfirmSettlementButtons } from "@/components/plans/confirm-settlement";
+import { LeavePlanButton } from "@/components/plans/leave-plan";
+import { SettlementDialog } from "@/components/plans/settlement-dialog";
+import { StatusControl } from "@/components/plans/status-control";
+import { VerifyButtons } from "@/components/plans/verify-buttons";
+import { ProofButton } from "@/components/plans/proof-button";
+import { Amount } from "@/components/money";
+import { PlanStatusBadge } from "@/components/status-badge";
+import { ContributionStatusBadge, MemberStatusBadge, SettlementStatusBadge } from "@/components/status-badge";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  computeBalances, getCurrentProfile, getPlan, getBudgets, getContributions,
+  getExpenses, getMembers, getSettlements, suggestSettlements,
+} from "@/lib/data";
+import { balanceLabel } from "@/lib/domain/money";
+import { formatDate, initials } from "@/lib/utils";
+import { PLAN_ROLE_LABEL, SPLIT_LABEL, type PlanMember } from "@/lib/types";
+
+export default async function PlanDetailPage({ params }: { params: { id: string } }) {
+  const plan = await getPlan(params.id);
+  if (!plan) notFound();
+
+  const [profile, membersRaw, budgets, contributions, expenses, settlements, balances, suggestionsResult] =
+    await Promise.all([
+      getCurrentProfile(),
+      getMembers(params.id),
+      getBudgets(params.id),
+      getContributions(params.id),
+      getExpenses(params.id),
+      getSettlements(params.id),
+      computeBalances(params.id),
+      suggestSettlements(params.id),
+    ]);
+
+  const members = membersRaw as PlanMember[];
+  const suggestions = suggestionsResult?.transfers ?? [];
+  const active = members.filter((m) => m.status === "active");
+  const myMember = active.find((m) => m.user_id === profile?.id);
+  const isOwner = myMember?.role === "owner";
+  const isManager = isOwner || myMember?.role === "treasurer";
+  const nameOf = (memberId: string) => members.find((m) => m.id === memberId)?.profile?.full_name ?? "Anggota";
+  const fundHolder = members.find((m) => m.user_id === plan.fund_holder_id);
+  const targetOf = (memberId: string) => members.find((m) => m.id === memberId)?.target_amount ?? 0;
+  const paidOf = (memberId: string) =>
+    contributions
+      .filter((c) => c.member_id === memberId && c.status === "paid")
+      .reduce((a, c) => a + (c.reverses_id ? -c.amount : c.amount), 0);
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-3">
+              <h1 className="text-2xl font-bold tracking-tight text-ink">{plan.name}</h1>
+              <PlanStatusBadge status={plan.status} />
+            </div>
+            <p className="mt-1 text-sm text-ink-soft">
+              {SPLIT_LABEL[plan.split_method]}
+              {plan.start_date ? ` · ${formatDate(plan.start_date)}` : ""}
+              {plan.target_date ? ` – ${formatDate(plan.target_date)}` : ""}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {isManager ? <InviteButton planId={plan.id} /> : null}
+            {isOwner ? <StatusControl planId={plan.id} status={plan.status} /> : null}
+          </div>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Card className="p-5">
+            <p className="text-xs text-ink-soft">Target budget</p>
+            <Amount value={plan.target_budget} className="mt-1 block text-xl font-bold text-ink" />
+          </Card>
+          <Card className="p-5">
+            <p className="text-xs text-ink-soft">Anggota aktif</p>
+            <p className="mt-1 text-xl font-bold tabular-nums text-ink">{active.length}</p>
+          </Card>
+          <Card className="p-5">
+            <p className="text-xs text-ink-soft">Pemegang dana</p>
+            <p className="mt-1 truncate text-xl font-bold text-ink">{fundHolder?.profile?.full_name ?? "—"}</p>
+          </Card>
+        </div>
+      </div>
+
+      <Tabs defaultValue="saldo">
+        <TabsList>
+          <TabsTrigger value="saldo">Saldo</TabsTrigger>
+          <TabsTrigger value="kontribusi">Kontribusi</TabsTrigger>
+          <TabsTrigger value="pengeluaran">Pengeluaran</TabsTrigger>
+          <TabsTrigger value="budget">Budget</TabsTrigger>
+          <TabsTrigger value="anggota">Anggota</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="saldo" className="flex flex-col gap-6">
+          <Card>
+            <CardHeader className="flex-row items-center justify-between">
+              <CardTitle>Saldo bersih per anggota</CardTitle>
+              {isManager ? <SettlementDialog planId={plan.id} members={active} /> : null}
+            </CardHeader>
+            <CardContent>
+              {balances ? (
+                <>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm">
+                      <thead>
+                        <tr className="border-b border-line text-left text-xs text-ink-soft">
+                          <th className="py-2 pr-3 font-medium">Anggota</th>
+                          <th className="py-2 pr-3 font-medium">Peran</th>
+                          <th className="py-2 pr-3 text-right font-medium">Target</th>
+                          <th className="py-2 pr-3 text-right font-medium">Setoran</th>
+                          <th className="py-2 text-right font-medium">Saldo</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {balances.members.map((b) => (
+                          <tr key={b.member_id} className="border-b border-line last:border-0">
+                            <td className="py-2 pr-3 font-medium text-ink">{b.full_name}</td>
+                            <td className="py-2 pr-3 text-ink-soft">{PLAN_ROLE_LABEL[b.role]}</td>
+                            <td className="py-2 pr-3 text-right tabular-nums text-ink-soft"><Amount value={targetOf(b.member_id)} /></td>
+                            <td className="py-2 pr-3 text-right tabular-nums text-ink-soft"><Amount value={paidOf(b.member_id)} /></td>
+                            <td className={`py-2 text-right font-semibold tabular-nums ${b.net > 0 ? "text-primary-dark" : b.net < 0 ? "text-danger" : "text-ink-soft"}`}>
+                              {balanceLabel(b.net)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-soft">
+                    <span className="inline-flex items-center gap-1"><Wallet className="size-3.5" /> Sisa kas: <Amount value={balances.fund_remaining} className="font-semibold text-ink" /></span>
+                    <span className={balances.sum === 0 ? "text-primary-dark" : "text-danger"}>
+                      Σ saldo = <Amount value={balances.sum} /> {balances.sum === 0 ? "(seimbang)" : "(tidak seimbang)"}
+                    </span>
+                  </div>
+                </>
+              ) : (
+                <p className="text-sm text-ink-soft">Saldo belum bisa dihitung.</p>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader><CardTitle>Rekomendasi pelunasan</CardTitle></CardHeader>
+            <CardContent>
+              {suggestions.length === 0 ? (
+                <p className="text-sm text-ink-soft">Semua anggota sudah lunas. Tidak ada transfer yang diperlukan.</p>
+              ) : (
+                <ul className="flex flex-col gap-2">
+                  {suggestions.map((s, i) => (
+                    <li key={i} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line p-3">
+                      <span className="inline-flex items-center gap-2 text-sm text-ink">
+                        <span className="font-medium">{nameOf(s.from_member_id)}</span>
+                        <ArrowRight className="size-4 text-ink-soft" />
+                        <span className="font-medium">{nameOf(s.to_member_id)}</span>
+                        <Amount value={s.amount} className="font-semibold tabular-nums" />
+                      </span>
+                      {isManager ? (
+                        <SettlementDialog
+                          planId={plan.id}
+                          members={active}
+                          preset={{ from: s.from_member_id, to: s.to_member_id, amount: s.amount }}
+                          triggerLabel="Catat"
+                        />
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="kontribusi">
+          <Card>
+            <CardHeader className="flex-row items-center justify-between">
+              <CardTitle>Kontribusi</CardTitle>
+              {isManager ? <ContributionDialog planId={plan.id} members={active} /> : null}
+            </CardHeader>
+            <CardContent>
+              {contributions.length === 0 ? (
+                <p className="text-sm text-ink-soft">Belum ada setoran tercatat.</p>
+              ) : (
+                <ul className="flex flex-col divide-y divide-line">
+                  {contributions.map((c) => (
+                    <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                      <div>
+                        <p className="text-sm font-medium text-ink">{nameOf(c.member_id)}</p>
+                        <p className="text-xs text-ink-soft">{c.paid_at ? formatDate(c.paid_at) : "—"}{c.method ? ` · ${c.method}` : ""}</p>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <Amount value={c.amount} className="font-semibold tabular-nums text-ink" />
+                        <ContributionStatusBadge status={c.status} />
+                        {c.status === "pending" && c.member_id !== myMember?.id && isManager ? (
+                          <VerifyButtons contributionId={c.id} />
+                        ) : null}
+                        {c.proof_path ? <ProofButton path={c.proof_path} /> : null}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="pengeluaran">
+          <Card>
+            <CardHeader className="flex-row items-center justify-between">
+              <CardTitle>Pengeluaran</CardTitle>
+              {isManager ? <ExpenseDialog planId={plan.id} members={active} usesFund={plan.uses_cash_fund} /> : null}
+            </CardHeader>
+            <CardContent>
+              {expenses.length === 0 ? (
+                <p className="text-sm text-ink-soft">Belum ada pengeluaran tercatat.</p>
+              ) : (
+                <ul className="flex flex-col divide-y divide-line">
+                  {expenses.map((e) => (
+                    <li key={e.id} className="flex items-center justify-between gap-3 py-3">
+                      <div>
+                        <p className="text-sm font-medium text-ink">{e.name}</p>
+                        <p className="text-xs text-ink-soft">
+                          {e.spent_at ? formatDate(e.spent_at) : "—"} · {e.payer_type === "fund" ? "Kas bersama" : nameOf(e.payer_member_id ?? "")}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <Amount value={e.amount} className="font-semibold tabular-nums text-ink" />
+                        {e.receipt_path ? <ProofButton path={e.receipt_path} label="Struk" /> : null}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="budget">
+          <Card>
+            <CardHeader><CardTitle>Rincian budget</CardTitle></CardHeader>
+            <CardContent>
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-line text-left text-xs text-ink-soft">
+                    <th className="py-2 pr-3 font-medium">Item</th>
+                    <th className="py-2 text-right font-medium">Estimasi</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {budgets.map((b) => (
+                    <tr key={b.id} className="border-b border-line last:border-0">
+                      <td className="py-2 pr-3 font-medium text-ink">{b.name}</td>
+                      <td className="py-2 text-right tabular-nums text-ink"><Amount value={b.est_amount} /></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="anggota">
+          <Card>
+            <CardHeader className="flex-row items-center justify-between">
+              <CardTitle>Anggota</CardTitle>
+              {isManager ? <InviteButton planId={plan.id} /> : null}
+            </CardHeader>
+            <CardContent>
+              {myMember && !isOwner ? (
+                <div className="mb-3 flex justify-end">
+                  <LeavePlanButton planId={plan.id} />
+                </div>
+              ) : null}
+              <ul className="flex flex-col divide-y divide-line">
+                {members.map((m) => (
+                  <li key={m.id} className="flex items-center justify-between gap-3 py-3">
+                    <div className="flex items-center gap-3">
+                      <Avatar>
+                        {m.profile?.avatar_url ? <AvatarImage src={m.profile.avatar_url} alt={m.profile.full_name} /> : null}
+                        <AvatarFallback>{initials(m.profile?.full_name ?? "?")}</AvatarFallback>
+                      </Avatar>
+                      <div>
+                        <p className="text-sm font-medium text-ink">{m.profile?.full_name ?? "Anggota"}</p>
+                        <p className="text-xs text-ink-soft">{PLAN_ROLE_LABEL[m.role]}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Amount value={m.target_amount} className="text-sm tabular-nums text-ink-soft" />
+                      <MemberStatusBadge status={m.status} />
+                      {isOwner && m.status === "active" && m.role !== "owner" && m.user_id !== profile?.id ? (
+                        <MemberActions planId={plan.id} member={m} usesFund={plan.uses_cash_fund} />
+                      ) : null}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+
+      {settlements.length > 0 ? (
+        <Card>
+          <CardHeader><CardTitle>Riwayat transfer</CardTitle></CardHeader>
+          <CardContent>
+            <ul className="flex flex-col divide-y divide-line">
+              {settlements.map((s) => (
+                <li key={s.id} className="flex items-center justify-between gap-3 py-3">
+                  <span className="inline-flex items-center gap-2 text-sm text-ink">
+                    {nameOf(s.from_member_id)} <ArrowRight className="size-4 text-ink-soft" /> {nameOf(s.to_member_id)}
+                  </span>
+                  <div className="flex items-center gap-3">
+                    <Amount value={s.amount} className="font-semibold tabular-nums text-ink" />
+                    <SettlementStatusBadge status={s.status} />
+                    {s.status === "pending" && s.created_by !== profile?.id &&
+                    (isManager || members.find((m) => m.id === s.to_member_id)?.user_id === profile?.id) ? (
+                      <ConfirmSettlementButtons settlementId={s.id} />
+                    ) : null}
+                    {s.proof_path ? <ProofButton path={s.proof_path} /> : null}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      ) : null}
+    </div>
+  );
+}
