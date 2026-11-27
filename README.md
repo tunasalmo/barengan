@@ -1,103 +1,147 @@
 # Barengan
 
-Pengelolaan keuangan bersama: **rencanakan → kumpulkan dana → catat pengeluaran → lunasi → laporan**.
-Bukan dompet digital dan bukan payment gateway — uang bergerak di luar aplikasi; di sini hanya tercatat,
-diverifikasi silang, dan diaudit.
+Aplikasi pengelolaan keuangan bersama untuk patungan, iuran, dan kas kelompok:
+**rencanakan → kumpulkan dana → catat pengeluaran → lunasi → laporan**.
 
-Mengacu pada `prd_barengan_v1.2.md` (MVP = Phase 1 + Phase 2).
+Barengan bukan dompet digital dan bukan payment gateway — uang bergerak di luar aplikasi
+(transfer bank, e-wallet, tunai). Di sini transaksi hanya dicatat, diverifikasi silang
+antar anggota, dan diaudit lewat ledger yang tidak bisa diubah sepihak.
+
+## Fitur
+
+- Auth email + password dengan verifikasi OTP dan reset password.
+- Plan patungan: target per anggota (equal split), undangan via tautan, peran manager/anggota.
+- Setoran, pengeluaran (kas bersama atau pribadi), dan transfer pelunasan antar anggota —
+  semuanya dengan bukti bayar opsional (JPG/PNG/PDF, maksimal 5 MB).
+- Verifikasi silang: tidak bisa memverifikasi/mengonfirmasi transaksi diri sendiri.
+- Rekomendasi pelunasan otomatis (siapa transfer ke siapa, berapa).
+- Saldo real-time, notifikasi, dan ledger append-only (koreksi lewat reversal, bukan hapus).
+- Antarmuka bahasa Indonesia, format Rupiah (`Rp1.500.000`).
 
 ## Stack
 
-- Next.js 14 (App Router) + TypeScript, deploy target Vercel
-- Supabase: Postgres (RLS + RPC), Auth (email + password + OTP), Storage, Realtime
-- Tailwind CSS + komponen gaya shadcn (Radix), Zod untuk validasi input
-- Vitest untuk tes logika domain
+- Next.js 14 (App Router) + TypeScript — deploy target Vercel
+- Supabase: Postgres (RLS + RPC atomik), Auth, Storage privat, Realtime
+- Tailwind CSS + komponen gaya shadcn (Radix UI), Zod untuk validasi
+- Vitest (tes logika domain) + pgTAP (tes database)
 
-## Menjalankan
+## Prasyarat
+
+- Node.js 18.17+ atau 20+ (disarankan 20 LTS) dan npm
+- Akun [Supabase](https://supabase.com) (free tier cukup untuk mencoba)
+- Opsional: [Supabase CLI](https://supabase.com/docs/guides/cli) untuk menerapkan migrasi otomatis
+
+## Panduan Instalasi
+
+### 1. Clone dan pasang dependensi
 
 ```bash
+git clone https://github.com/tunasalmo/barengan.git
+cd barengan
 npm install
-cp .env.example .env.local   # isi nilai Supabase & SMTP (lihat di bawah)
+```
+
+### 2. Buat proyek Supabase
+
+1. Buka [dashboard Supabase](https://supabase.com/dashboard) → **New project**.
+2. Catat **Project URL** dan **anon key** (Settings → API), serta **service_role key**.
+3. Simpan password database yang kamu buat (diperlukan bila memakai CLI).
+
+### 3. Terapkan skema database
+
+Migrasi ada di `supabase/migrations/` dan harus dijalankan **berurutan**:
+
+| File | Isi |
+|---|---|
+| `20261127000001_schema.sql` | Tabel, enum, index |
+| `20261127000002_rls.sql` | Row Level Security di semua tabel |
+| `20261127000003_functions.sql` | Fungsi/RPC (plan, saldo, settlement) |
+| `20261127000004_storage.sql` | Bucket privat `proofs` + policy storage |
+| `20261127000005_financial.sql` | RPC keuangan + dukungan bukti bayar |
+
+**Cara A — Supabase CLI (disarankan):**
+
+```bash
+npm install -g supabase
+supabase login
+supabase link --project-ref <project-ref>   # ref ada di URL dashboard proyek
+supabase db push                            # menerapkan semua migrasi
+```
+
+**Cara B — SQL Editor manual:**
+
+Buka SQL Editor di dashboard Supabase, lalu jalankan isi kelima file migrasi di atas
+satu per satu sesuai urutan. Terakhir jalankan `supabase/seed.sql`
+(mengisi kategori dan template plan bawaan).
+
+### 4. Konfigurasi Auth di dashboard Supabase
+
+1. **Authentication → Providers → Email**: pastikan aktif.
+   - Panjang kode OTP harus sama dengan `NEXT_PUBLIC_OTP_LENGTH` di env (default 6).
+2. **Authentication → URL Configuration**:
+   - Site URL: `http://localhost:3000` (ganti dengan domain produksi saat deploy).
+   - Redirect URLs: tambahkan `http://localhost:3000/**`.
+3. **SMTP** (Settings → Auth → SMTP): untuk produksi wajib pakai SMTP sendiri
+   (mis. Resend, SendGrid, Postmark) agar email OTP/reset terkirim andal.
+   Untuk uji coba lokal, email bisa dilihat dari dashboard (Authentication → Users)
+   atau pakai SMTP testing seperti [Mailpit](https://mailpit.axllent.org/).
+
+### 5. Siapkan variabel lingkungan
+
+```bash
+cp .env.example .env.local
+```
+
+Isi `.env.local`:
+
+| Variabel | Keterangan |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | Project URL dari dashboard Supabase |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Anon/public key |
+| `SUPABASE_SERVICE_ROLE_KEY` | **Rahasia** — hanya dipakai server, jangan pernah dibocorkan ke klien |
+| `NEXT_PUBLIC_APP_URL` | `http://localhost:3000` untuk lokal |
+| `NEXT_PUBLIC_OTP_LENGTH` | `6` atau `8`, samakan dengan setting Auth Supabase |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Opsional: Cloudflare Turnstile (captcha) |
+| `TURNSTILE_SECRET_KEY` | Opsional: secret Turnstile, hanya server |
+
+`.env.local` tidak di-commit (sudah masuk `.gitignore`). Jangan pernah mengisi
+nilai asli ke `.env.example`.
+
+### 6. Jalankan
+
+```bash
 npm run dev
 ```
 
-Variabel lingkungan (`.env.local`, tidak di-commit):
+Buka `http://localhost:3000`, daftar akun baru, verifikasi OTP, lalu buat plan pertamamu.
 
-- `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-- `SUPABASE_SERVICE_ROLE_KEY` (hanya server; jangan pernah ke klien)
-- `NEXT_PUBLIC_APP_URL` (mis. `http://localhost:3000`)
-- `NEXT_PUBLIC_OTP_LENGTH` (default 6)
-- SMTP untuk Auth email (dikonfigurasi di dashboard Supabase / `supabase/config.toml`).
-
-### Database
-
-Migrasi ada di `supabase/migrations/` (schema → RLS → fungsi/RPC → storage), seed di `supabase/seed.sql`.
+## Tes dan Pemeriksaan Kualitas
 
 ```bash
-supabase link --project-ref <ref>
-supabase db push          # terapkan migrasi ke proyek Supabase
-supabase db reset         # lokal: migrasi + seed
-supabase test db          # jalankan tes pgTAP (supabase/tests/*.sql)
+npm test           # Vitest: logika domain (money, split, settlement) — 21 tes
+npm run typecheck  # tsc --noEmit
+npm run build      # build produksi
 ```
 
-> Catatan lingkungan: pada mesin ini shell berjalan elevated (admin) sehingga Postgres/Supabase
-> lokal tidak dapat dijalankan. Migrasi, seed, dan tes pgTAP sudah divalidasi statis (parser SQL
-> `pglast`), tetapi eksekusi runtime memerlukan proyek Supabase remote milik kamu.
-
-## Tes
+Tes database (pgTAP) menguji RLS, alur plan/undangan, invarian saldo, dan RPC keuangan
+(idempotency, larangan verifikasi diri, equal split, reversal):
 
 ```bash
-npm test          # Vitest: logika domain (money, split, settlement)
-npm run typecheck # tsc --noEmit
-npm run build     # build produksi
+supabase start     # butuh Docker; menjalankan Postgres lokal
+supabase db reset  # migrasi + seed ke database lokal
+supabase test db   # menjalankan supabase/tests/*.sql
 ```
 
-- `src/lib/domain/*` adalah cermin murni dari logika SQL (`recompute_equal_targets`,
-  `suggest_settlements`, format Rupiah) supaya bisa diuji tanpa database.
-- `supabase/tests/01_rls.sql`, `02_plan_flow.sql`, `03_balances.sql`, `04_financial.sql` = tes pgTAP
-  untuk RLS, alur plan/undangan, invarian saldo/ledger, dan RPC keuangan (idempotency, larangan
-  verifikasi/konfirmasi diri, equal split, reversal). Jalankan dengan `supabase test db`.
+## Deploy ke Vercel
 
-## Aturan keuangan yang keras (PRD §8)
+1. Import repo ini di [vercel.com/new](https://vercel.com/new).
+2. Tambahkan semua variabel lingkungan dari tabel di atas
+   (ganti `NEXT_PUBLIC_APP_URL` dengan domain produksi).
+3. Deploy — build command standar (`next build`) sudah sesuai.
+4. Perbarui **Site URL** dan **Redirect URLs** di dashboard Supabase ke domain produksi,
+   dan aktifkan SMTP produksi.
 
-- Nominal = integer Rupiah bulat (`bigint`), bukan float.
-- Ledger **append-only**: koreksi lewat reversal (`reverses_id`), bukan menghapus/mengubah baris terkonfirmasi.
-- Hanya transaksi **terkonfirmasi** yang dihitung ke saldo.
-- Tidak boleh memverifikasi/mengonfirmasi transaksi diri sendiri.
-- Σ saldo bersih per plan = 0.
-- Semua operasi keuangan lewat RPC Postgres atomik + idempotency key.
-- Otorisasi di database (RLS di semua tabel public); tabel tanpa policy = tanpa akses.
-
-### Deviasi sadar dari PRD §8.4 (tanda settlement)
-
-PRD §8.4 menuliskan tanda settlement yang, bila diikuti apa adanya, membuat saldo tidak kembali
-ke nol setelah transfer rekomendasi dilakukan. Implementasi memakai tanda yang konsisten secara
-akuntansi:
-
-```
-saldo(member) = target kontribusi
-              − kontribusi paid
-              − sisa kas kotor (bila member adalah pemegang dana)
-              − settlement paid yang DITERIMA (to_member)
-              + settlement paid yang DIBAYAR (from_member)
-```
-
-Dengan tanda ini, setelah debitur membayar kreditur sesuai rekomendasi, saldo kedua pihak menuju 0
-dan Σ saldo tetap 0. Alasan lengkap ada di komentar SQL pada migrasi fungsi (`compute_balances`).
-Suku pemegang dana memakai sisa kas **kotor** agar refund tidak dihitung ganda; nilai `fund_remaining`
-yang ditampilkan UI adalah kas bersih di tangan.
-
-## Desain (anti-AI-slop, PRD §11)
-
-- Tanpa gradient blob, glassmorphism, emoji dekoratif, atau klaim palsu.
-- Status selalu **ikon + teks**, tidak hanya warna.
-- Border hairline (`#E2E8F0`), sudut kartu konsisten, bayangan tipis.
-- Angka memakai `tabular-nums`; format `Rp1.500.000` (`Intl.NumberFormat("id-ID")`).
-- Warna utama hijau `#16A34A`; tombol primary `#15803D` demi kontras teks putih (AA).
-- Font Plus Jakarta Sans self-host (`next/font/local`) agar build tidak bergantung jaringan.
-- Bahasa antarmuka: Indonesia.
-
-## Struktur
+## Struktur Proyek
 
 ```
 src/
@@ -105,23 +149,40 @@ src/
     (auth)/        login, register, verify (OTP), reset, reset/confirm
     (app)/         dashboard, plans, plans/new, plans/[id], notifications, profile
     join/[token]/  terima undangan
-    actions/       server actions (auth, plans, misc)
+    actions/       server actions (auth, plans, members, proofs, misc)
   components/      UI kit + komponen domain (plan, auth, status, money)
   lib/
     domain/        money, split, settlement (+ tes Vitest)
     supabase/      client browser/server/admin + middleware
     data.ts        query server-only
+    proof.ts       unggah bukti ke Storage privat
     types.ts       cermin skema
 supabase/
-  migrations/      01 schema, 02 RLS, 03 fungsi/RPC, 04 storage, 05 transaksi keuangan
-  tests/           pgTAP
-  seed.sql         kategori & template
+  migrations/      01 schema, 02 RLS, 03 fungsi/RPC, 04 storage, 05 keuangan
+  tests/           pgTAP (RLS, alur plan, saldo, keuangan)
+  seed.sql         kategori & template bawaan
 ```
+
+## Aturan Keuangan
+
+- Nominal = integer Rupiah bulat (`bigint`), bukan float.
+- Ledger **append-only**: koreksi lewat reversal (`reverses_id`), bukan menghapus/mengubah
+  baris terkonfirmasi. Hanya transaksi terkonfirmasi yang dihitung ke saldo.
+- Tidak boleh memverifikasi/mengonfirmasi transaksi diri sendiri.
+- Jumlah saldo bersih per plan selalu 0.
+- Semua operasi keuangan lewat RPC Postgres atomik + idempotency key.
+- Otorisasi di database: RLS aktif di semua tabel public; tabel tanpa policy = tanpa akses.
+
+Catatan implementasi: tanda settlement memakai konvensi akuntansi yang konsisten
+(settlement diterima mengurangi saldo, settlement dibayar menambah saldo) sehingga
+setelah transfer rekomendasi dilakukan, saldo kedua pihak menuju 0. Penjelasan lengkap
+ada di komentar SQL `compute_balances` pada migrasi fungsi.
 
 ## Keamanan
 
-- `SUPABASE_SERVICE_ROLE_KEY` hanya dipakai di server (`src/lib/supabase/admin.ts`); ada guard
-  yang menolak pemakaian di sisi klien.
+- `SUPABASE_SERVICE_ROLE_KEY` hanya dipakai di server (`src/lib/supabase/admin.ts`)
+  dengan guard yang menolak pemakaian di sisi klien.
 - Middleware memvalidasi sesi via `auth.getUser()` (bukan `getSession()`).
-- Bucket `proofs` privat (bukti bayar), akses dibatasi anggota plan lewat policy storage. Bukti (JPG/PNG/PDF ≤5 MB) diunggah dari dialog setoran/pengeluaran/transfer ke `plans/{planId}/...`, lalu ditampilkan lewat tombol yang membuka signed URL 1 jam (otorisasi tetap di RLS Storage).
-- Tidak ada kredensial di repo; `.env.example` hanya placeholder.
+- Bucket `proofs` privat; akses dibatasi anggota plan lewat policy Storage.
+  Bukti ditampilkan lewat signed URL berumur 1 jam — otorisasi tetap di RLS Storage.
+- Tidak ada kredensial di repo; `.env.example` hanya placeholder kosong.
