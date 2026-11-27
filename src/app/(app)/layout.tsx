@@ -4,10 +4,18 @@ import { Bell } from "lucide-react";
 import { Logo } from "@/components/brand";
 import { UserMenu } from "@/components/user-menu";
 import { getCurrentProfile } from "@/lib/data";
+import { createClient } from "@/lib/supabase/server";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const profile = await getCurrentProfile();
-  if (!profile) redirect("/login");
+  if (!profile) {
+    // Sesi ada tetapi profil tidak terbaca. Jangan hanya redirect ke /login:
+    // middleware akan mengirim pengguna ber-sesi kembali ke /dashboard (redirect loop).
+    // Bersihkan sesi lalu minta login ulang dengan penanda error.
+    const supabase = createClient();
+    await supabase.auth.signOut();
+    redirect("/login?error=profile");
+  }
 
   return (
     <div className="flex min-h-screen flex-col">

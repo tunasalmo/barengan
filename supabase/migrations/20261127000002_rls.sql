@@ -84,6 +84,14 @@ set search_path = public, extensions, pg_temp as $$
   );
 $$;
 
+-- ============ CABUT GRANT DEFAULT ============
+-- Supabase memberi grant default luas; mulai dari nol lalu beri selektif.
+-- PENTING: revoke harus SEBELUM semua grant di bawah, kalau tidak grant ikut terhapus.
+
+revoke all on all tables in schema public from anon, authenticated;
+revoke all on all sequences in schema public from anon, authenticated;
+revoke all on all functions in schema public from anon, authenticated, public;
+
 grant execute on function public.is_plan_member(uuid) to authenticated, anon, service_role;
 grant execute on function public.plan_role(uuid) to authenticated, anon, service_role;
 grant execute on function public.is_plan_owner(uuid) to authenticated, anon, service_role;
@@ -91,13 +99,6 @@ grant execute on function public.is_group_member(uuid) to authenticated, anon, s
 grant execute on function public.is_group_admin(uuid) to authenticated, anon, service_role;
 grant execute on function public.is_admin() to authenticated, anon, service_role;
 grant execute on function public.shares_context(uuid) to authenticated, service_role;
-
--- ============ CABUT GRANT DEFAULT ============
--- Supabase memberi grant default luas; mulai dari nol lalu beri selektif.
-
-revoke all on all tables in schema public from anon, authenticated;
-revoke all on all sequences in schema public from anon, authenticated;
-revoke all on all functions in schema public from anon, authenticated, public;
 
 -- ============ RLS ============
 

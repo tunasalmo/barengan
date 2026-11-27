@@ -58,6 +58,7 @@ Migrasi ada di `supabase/migrations/` dan harus dijalankan **berurutan**:
 | `20261127000003_functions.sql` | Fungsi/RPC (plan, saldo, settlement) |
 | `20261127000004_storage.sql` | Bucket privat `proofs` + policy storage |
 | `20261127000005_financial.sql` | RPC keuangan + dukungan bukti bayar |
+| `20261127000006_grants_fix.sql` | Perbaikan hak akses fungsi policy & `service_role` (wajib bila 02 versi lama sudah terlanjur diterapkan) |
 
 **Cara A — Supabase CLI (disarankan):**
 
@@ -78,6 +79,7 @@ satu per satu sesuai urutan. Terakhir jalankan `supabase/seed.sql`
 
 1. **Authentication → Providers → Email**: pastikan aktif.
    - Panjang kode OTP harus sama dengan `NEXT_PUBLIC_OTP_LENGTH` di env (default 6).
+   - **Confirm email**: jika dimatikan, pendaftaran langsung membuat sesi dan halaman verifikasi OTP dilewati (middleware mengarahkan ke dashboard). Aktifkan bila ingin alur OTP dipakai.
 2. **Authentication → URL Configuration**:
    - Site URL: `http://localhost:3000` (ganti dengan domain produksi saat deploy).
    - Redirect URLs: tambahkan `http://localhost:3000/**`.
