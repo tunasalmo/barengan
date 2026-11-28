@@ -2,43 +2,17 @@
 import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import type { RealtimeChannelSpec } from "@/lib/realtime";
 
-export interface RealtimeChannelSpec {
-  table: string;
-  filter?: string;
-}
-
-/** Spec default untuk halaman dashboard (semua data yang —menurut keanggotaan— relevan). */
-export const DASHBOARD_REALTIME: RealtimeChannelSpec[] = [
-  { table: "plans" },
-  { table: "plan_members" },
-  { table: "contributions" },
-  { table: "expenses" },
-  { table: "settlements" },
-  { table: "notifications" },
-];
-
-/** Spec untuk halaman notifikasi. */
-export const NOTIFICATIONS_REALTIME: RealtimeChannelSpec[] = [
-  { table: "notifications" },
-];
-
-/** Spec untuk halaman detail sebuah plan (filter by plan_id). */
-export function planRealtimeSpec(planId: string): RealtimeChannelSpec[] {
-  return [
-    { table: "plans", filter: `id=eq.${planId}` },
-    { table: "plan_members", filter: `plan_id=eq.${planId}` },
-    { table: "contributions", filter: `plan_id=eq.${planId}` },
-    { table: "expenses", filter: `plan_id=eq.${planId}` },
-    { table: "settlements", filter: `plan_id=eq.${planId}` },
-    { table: "notifications" },
-  ];
-}
+export type { RealtimeChannelSpec } from "@/lib/realtime";
 
 /**
  * Berlangganan perubahan tabel dan me-refresh halaman (debounce 400 ms) supaya
  * saldo/notifikasi selalu up-to-date tanpa refresh manual. RLS tetap membatasi
  * baris yang diterima per pengguna.
+ *
+ * Spec (DASHBOARD_REALTIME, NOTIFICATIONS_REALTIME, planRealtimeSpec) didefinisikan
+ * di `src/lib/realtime.ts` karena fungsi tersebut dipanggil dari server component.
  */
 export function RealtimeRefresh({ spec }: { spec: RealtimeChannelSpec[] }) {
   const router = useRouter();

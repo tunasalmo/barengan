@@ -4,7 +4,8 @@ import { PlanCard } from "@/components/plan-card";
 import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
 import { Amount } from "@/components/money";
-import { DASHBOARD_REALTIME, RealtimeRefresh } from "@/components/realtime-refresh";
+import { RealtimeRefresh } from "@/components/realtime-refresh";
+import { DASHBOARD_REALTIME } from "@/lib/realtime";
 import { listMyPlans } from "@/lib/data";
 
 export const metadata = { title: "Dashboard" };
