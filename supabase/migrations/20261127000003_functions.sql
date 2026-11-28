@@ -446,7 +446,7 @@ begin
     jsonb_build_object('items', p_items, 'target_budget', v_target, 'reason', p_reason));
   perform public.notify_plan_members(p_plan_id, 'budget_changed',
     jsonb_build_object('plan_id', p_plan_id, 'old_target', v_old_target, 'new_target', v_target, 'reason', p_reason),
-    '/plans/' || p_plan_id || '/budget', v_uid);
+    '/plans/' || p_plan_id, v_uid);
 end;
 $$;
 revoke execute on function public.replace_budget_items(uuid, jsonb, bigint, text, jsonb) from public;
@@ -503,7 +503,7 @@ begin
     jsonb_build_object('split_method', p_method, 'custom', p_custom));
   perform public.notify_plan_members(p_plan_id, 'targets_changed',
     jsonb_build_object('plan_id', p_plan_id, 'method', p_method),
-    '/plans/' || p_plan_id || '/contributions', v_uid);
+    '/plans/' || p_plan_id, v_uid);
 end;
 $$;
 revoke execute on function public.set_contribution_targets(uuid, text, jsonb) from public;
@@ -719,7 +719,7 @@ begin
         jsonb_build_object('plan_id', v_plan.id, 'plan_name', v_plan.name,
           'new_member', v_uid, 'new_target_per_member', v_new_target,
           'note', 'Target kontribusi Equal Split dihitung ulang'),
-        '/plans/' || v_plan.id || '/members');
+        '/plans/' || v_plan.id);
     end if;
 
     update public.invitations set used_count = used_count + 1 where id = v_inv.id;

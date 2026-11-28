@@ -62,6 +62,7 @@ Migrasi ada di `supabase/migrations/` dan harus dijalankan **berurutan**:
 | `20261127000005_financial.sql` | RPC keuangan + dukungan bukti bayar |
 | `20261127000006_grants_fix.sql` | Perbaikan hak akses fungsi policy & `service_role` (wajib bila 02 versi lama sudah terlanjur diterapkan) |
 | `20261127000007_realtime.sql` | Aktifkan Realtime (publication `supabase_realtime`) untuk notifikasi & saldo live |
+| `20261127000008_notif_link.sql` | Perbaiki link notifikasi (hilangkan subpath non-route) + trigger normalisasi |
 
 **Cara A — Supabase CLI (disarankan):**
 

@@ -41,17 +41,16 @@ export function NotificationItem({ n }: { n: Notification }) {
     <li className={cn("flex items-start gap-3 py-3", !unread && "opacity-60")}>
       <span className={cn("mt-1.5 size-2 shrink-0 rounded-full", unread ? "bg-primary" : "bg-line")} />
       <div className="min-w-0 flex-1">
-        <p className={cn("text-sm", unread ? "font-medium text-ink" : "text-ink-soft")}>{label}</p>
+        <p className={cn("text-sm hover:underline", unread ? "font-medium text-ink" : "text-ink-soft")}>
+          {n.link ? (
+            <Link href={n.link} onClick={unread ? markRead : undefined} className="text-inherit">
+              {label}
+            </Link>
+          ) : (
+            label
+          )}
+        </p>
         <p className="mt-0.5 text-xs text-ink-soft">{formatDate(n.created_at)}</p>
-        {n.link ? (
-          <Link
-            href={n.link}
-            onClick={unread ? markRead : undefined}
-            className="mt-1 inline-block text-xs font-medium text-primary-dark hover:underline"
-          >
-            Buka konteks →
-          </Link>
-        ) : null}
       </div>
       {unread ? (
         <button
