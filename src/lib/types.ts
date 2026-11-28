@@ -21,6 +21,7 @@ export interface Profile {
   system_role: SystemRole;
   status: ProfileStatus;
   timezone?: string;
+  created_at?: string;
 }
 
 export interface Notification {

@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
+import { avatarPublicUrl } from "@/lib/avatar";
 import type {
   BalancesResult,
   Contribution,
@@ -19,7 +20,9 @@ export async function getCurrentProfile(): Promise<Profile | null> {
   } = await supabase.auth.getUser();
   if (!user) return null;
   const { data } = await supabase.from("profiles").select("*").eq("id", user.id).single();
-  return (data as Profile) ?? null;
+  const profile = (data as Profile) ?? null;
+  if (!profile) return null;
+  return { ...profile, avatar_url: avatarPublicUrl(profile.avatar_path) };
 }
 
 export interface MyPlanRow {
@@ -53,10 +56,18 @@ export async function getMembers(planId: string): Promise<PlanMember[]> {
   const supabase = createClient();
   const { data } = await supabase
     .from("plan_members")
-    .select("*, profile:profiles(full_name)")
+    .select("*, profile:profiles(full_name, avatar_path)")
     .eq("plan_id", planId)
     .order("joined_at", { ascending: true });
-  return (data ?? []) as unknown as PlanMember[];
+  const rows = (data ?? []) as unknown as (PlanMember & {
+    profile?: { full_name: string; avatar_path: string | null };
+  })[];
+  return rows.map((m) => ({
+    ...m,
+    profile: m.profile
+      ? { full_name: m.profile.full_name, avatar_url: avatarPublicUrl(m.profile.avatar_path) }
+      : undefined,
+  }));
 }
 
 export async function getBudgets(planId: string): Promise<PlanBudget[]> {

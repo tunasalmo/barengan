@@ -13,6 +13,8 @@ antar anggota, dan diaudit lewat ledger yang tidak bisa diubah sepihak.
 - Plan patungan: target per anggota (equal split), undangan via tautan, peran manager/anggota.
 - Setoran, pengeluaran (kas bersama atau pribadi), dan transfer pelunasan antar anggota —
   semuanya dengan bukti bayar opsional (JPG/PNG/PDF, maksimal 5 MB).
+- Profil dengan foto (unggah, ganti, hapus; JPG/PNG/WebP maksimal 2 MB) yang tampil di menu
+  dan daftar anggota plan.
 - Verifikasi silang: tidak bisa memverifikasi/mengonfirmasi transaksi diri sendiri.
 - Rekomendasi pelunasan otomatis (siapa transfer ke siapa, berapa).
 - Saldo real-time, notifikasi, dan ledger append-only (koreksi lewat reversal, bukan hapus).

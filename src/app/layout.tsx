@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
+// @ts-ignore -- Next.js processes this stylesheet import at build time.
 import "./globals.css";
 
 const jakarta = localFont({
