@@ -1,6 +1,7 @@
 import { BellOff } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
 import { MarkAllRead } from "@/components/notifications/mark-all-read";
+import { NOTIFICATIONS_REALTIME, RealtimeRefresh } from "@/components/realtime-refresh";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/data";
@@ -23,6 +24,7 @@ export default async function NotificationsPage() {
 
   return (
     <div className="mx-auto max-w-2xl">
+      <RealtimeRefresh spec={NOTIFICATIONS_REALTIME} />
       <Card>
         <CardHeader className="flex-row items-center justify-between">
           <CardTitle>Notifikasi {unread > 0 ? <span className="text-ink-soft">({unread} baru)</span> : null}</CardTitle>

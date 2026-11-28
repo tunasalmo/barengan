@@ -4,6 +4,7 @@ import { PlanCard } from "@/components/plan-card";
 import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
 import { Amount } from "@/components/money";
+import { DASHBOARD_REALTIME, RealtimeRefresh } from "@/components/realtime-refresh";
 import { listMyPlans } from "@/lib/data";
 
 export const metadata = { title: "Dashboard" };
@@ -15,6 +16,7 @@ export default async function DashboardPage() {
 
   return (
     <div className="flex flex-col gap-8">
+      <RealtimeRefresh spec={DASHBOARD_REALTIME} />
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-ink">Dashboard</h1>

@@ -10,6 +10,7 @@ import { SettlementDialog } from "@/components/plans/settlement-dialog";
 import { StatusControl } from "@/components/plans/status-control";
 import { VerifyButtons } from "@/components/plans/verify-buttons";
 import { ProofButton } from "@/components/plans/proof-button";
+import { planRealtimeSpec, RealtimeRefresh } from "@/components/realtime-refresh";
 import { Amount } from "@/components/money";
 import { PlanStatusBadge } from "@/components/status-badge";
 import { ContributionStatusBadge, MemberStatusBadge, SettlementStatusBadge } from "@/components/status-badge";
@@ -56,6 +57,7 @@ export default async function PlanDetailPage({ params }: { params: { id: string 
 
   return (
     <div className="flex flex-col gap-6">
+      <RealtimeRefresh key={plan.id} spec={planRealtimeSpec(plan.id)} />
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
