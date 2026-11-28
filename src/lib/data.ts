@@ -25,6 +25,20 @@ export async function getCurrentProfile(): Promise<Profile | null> {
   return { ...profile, avatar_url: avatarPublicUrl(profile.avatar_path) };
 }
 
+export async function getUnreadNotificationsCount(): Promise<number> {
+  const supabase = createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return 0;
+  const { count } = await supabase
+    .from("notifications")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", user.id)
+    .is("read_at", null);
+  return count ?? 0;
+}
+
 export interface MyPlanRow {
   role: string;
   target_amount: number;

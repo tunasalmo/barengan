@@ -15,6 +15,14 @@ export async function markAllNotificationsReadAction(): Promise<MiscState> {
   return { ok: true, error: null };
 }
 
+/** Tandai satu notifikasi sudah dibaca (hanya milik pengguna). */
+export async function markNotificationReadAction(id: string): Promise<MiscState> {
+  const supabase = createClient();
+  const { error } = await supabase.rpc("mark_notification_read", { p_id: id });
+  if (error) return { error: "Gagal menandai notifikasi." };
+  return { ok: true, error: null };
+}
+
 export async function updateProfileAction(_prev: MiscState, fd: FormData): Promise<MiscState> {
   const supabase = createClient();
   const { data: userData } = await supabase.auth.getUser();
