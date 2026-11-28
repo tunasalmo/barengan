@@ -1,10 +1,10 @@
 import { redirect } from "next/navigation";
 import { ProfileForm } from "@/components/profile/profile-form";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { AvatarUploader } from "@/components/profile/avatar-uploader";
 import { Card } from "@/components/ui/card";
 import { getCurrentProfile } from "@/lib/data";
 import { createClient } from "@/lib/supabase/server";
-import { formatDate, initials } from "@/lib/utils";
+import { formatDate } from "@/lib/utils";
 
 export const metadata = { title: "Profil" };
 
@@ -18,14 +18,9 @@ export default async function ProfilePage() {
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6">
       <Card>
-        <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:gap-5">
-          <Avatar className="size-20">
-            {profile.avatar_url ? (
-              <AvatarImage src={profile.avatar_url} alt={profile.full_name} />
-            ) : null}
-            <AvatarFallback className="text-2xl">{initials(profile.full_name)}</AvatarFallback>
-          </Avatar>
-          <div className="min-w-0">
+        <div className="flex flex-col items-center gap-4 p-5 sm:flex-row sm:items-center sm:gap-5">
+          <AvatarUploader name={profile.full_name} avatarUrl={profile.avatar_url ?? null} />
+          <div className="min-w-0 flex-1 text-center sm:text-left">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="truncate text-2xl font-bold tracking-tight text-ink">
                 {profile.full_name}
