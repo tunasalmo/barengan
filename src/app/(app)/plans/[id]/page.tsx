@@ -61,9 +61,9 @@ export default async function PlanDetailPage({ params }: { params: { id: string 
       <RealtimeRefresh key={plan.id} spec={planRealtimeSpec(plan.id)} />
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-3">
-              <h1 className="text-2xl font-bold tracking-tight text-ink">{plan.name}</h1>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-3">
+              <h1 className="break-words text-2xl font-bold tracking-tight text-ink">{plan.name}</h1>
               <PlanStatusBadge status={plan.status} />
             </div>
             <p className="mt-1 text-sm text-ink-soft">
@@ -183,9 +183,16 @@ export default async function PlanDetailPage({ params }: { params: { id: string 
 
         <TabsContent value="kontribusi">
           <Card>
-            <CardHeader className="flex-row items-center justify-between">
+            <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
               <CardTitle>Kontribusi</CardTitle>
-              {isManager ? <ContributionDialog planId={plan.id} members={active} /> : null}
+              {myMember ? (
+                <ContributionDialog
+                  planId={plan.id}
+                  members={active}
+                  canManage={isManager}
+                  memberId={myMember.id}
+                />
+              ) : null}
             </CardHeader>
             <CardContent>
               {contributions.length === 0 ? (

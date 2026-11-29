@@ -13,7 +13,17 @@ import { parseRupiah } from "@/lib/domain/money";
 import { newIdempotencyKey } from "@/lib/utils";
 import type { PlanMember } from "@/lib/types";
 
-export function ContributionDialog({ planId, members }: { planId: string; members: PlanMember[] }) {
+export function ContributionDialog({
+  planId,
+  members,
+  canManage,
+  memberId,
+}: {
+  planId: string;
+  members: PlanMember[];
+  canManage: boolean;
+  memberId: string;
+}) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const { state, handleSubmit, uploading, uploadError, pending } = useProofForm(recordContributionAction, planId);
@@ -37,13 +47,18 @@ export function ContributionDialog({ planId, members }: { planId: string; member
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <input type="hidden" name="plan_id" value={planId} />
           <input type="hidden" name="idempotency_key" value={key} />
+          {!canManage ? <input type="hidden" name="member_id" value={memberId} /> : null}
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="member_id">Anggota</Label>
-            <Select id="member_id" name="member_id" required>
-              {members.map((m) => (
-                <option key={m.id} value={m.id}>{m.profile?.full_name ?? "Anggota"}</option>
-              ))}
-            </Select>
+            {canManage ? (
+              <Select id="member_id" name="member_id" required>
+                {members.map((m) => (
+                  <option key={m.id} value={m.id}>{m.profile?.full_name ?? "Anggota"}</option>
+                ))}
+              </Select>
+            ) : (
+              <Input value={members.find((m) => m.id === memberId)?.profile?.full_name ?? "Anggota"} readOnly />
+            )}
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="amount">Nominal (Rp)</Label>
