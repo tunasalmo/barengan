@@ -200,12 +200,12 @@ export default async function PlanDetailPage({ params }: { params: { id: string 
               ) : (
                 <ul className="flex flex-col divide-y divide-line">
                   {contributions.map((c) => (
-                    <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                      <div>
-                        <p className="text-sm font-medium text-ink">{nameOf(c.member_id)}</p>
+                    <li key={c.id} className="flex min-w-0 flex-col items-start gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="min-w-0 max-w-full">
+                        <p className="break-words text-sm font-medium text-ink">{nameOf(c.member_id)}</p>
                         <p className="text-xs text-ink-soft">{c.paid_at ? formatDate(c.paid_at) : "—"}{c.method ? ` · ${c.method}` : ""}</p>
                       </div>
-                      <div className="flex items-center gap-3">
+                      <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:gap-3">
                         <Amount value={c.amount} className="font-semibold tabular-nums text-ink" />
                         <ContributionStatusBadge status={c.status} />
                         {c.status === "pending" && c.member_id !== myMember?.id && isManager ? (
@@ -233,15 +233,15 @@ export default async function PlanDetailPage({ params }: { params: { id: string 
               ) : (
                 <ul className="flex flex-col divide-y divide-line">
                   {expenses.map((e) => (
-                    <li key={e.id} className="flex items-center justify-between gap-3 py-3">
-                      <div>
-                        <p className="text-sm font-medium text-ink">{e.name}</p>
+                    <li key={e.id} className="flex flex-col items-start justify-between gap-3 py-3 sm:flex-row sm:items-center">
+                      <div className="min-w-0">
+                        <p className="break-words text-sm font-medium text-ink">{e.name}</p>
                         <p className="text-xs text-ink-soft">
                           {e.spent_at ? formatDate(e.spent_at) : "—"} · {e.payer_type === "fund" ? "Kas bersama" : nameOf(e.payer_member_id ?? "")}
                         </p>
                       </div>
-                      <div className="flex items-center gap-3">
-                        <Amount value={e.amount} className="font-semibold tabular-nums text-ink" />
+                    <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:gap-3">
+                      <Amount value={e.amount} className="font-semibold tabular-nums text-ink" />
                         {e.receipt_path ? <ProofButton path={e.receipt_path} label="Struk" /> : null}
                       </div>
                     </li>
@@ -290,8 +290,8 @@ export default async function PlanDetailPage({ params }: { params: { id: string 
               ) : null}
               <ul className="flex flex-col divide-y divide-line">
                 {members.map((m) => (
-                  <li key={m.id} className="flex items-center justify-between gap-3 py-3">
-                    <div className="flex items-center gap-3">
+                  <li key={m.id} className="flex flex-col items-start justify-between gap-3 py-3 sm:flex-row sm:items-center">
+                    <div className="flex min-w-0 items-center gap-3">
                       <Avatar>
                         {m.profile?.avatar_url ? <AvatarImage src={m.profile.avatar_url} alt={m.profile.full_name} /> : null}
                         <AvatarFallback>{initials(m.profile?.full_name ?? "?")}</AvatarFallback>
@@ -301,7 +301,7 @@ export default async function PlanDetailPage({ params }: { params: { id: string 
                         <p className="text-xs text-ink-soft">{PLAN_ROLE_LABEL[m.role]}</p>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:gap-3">
                       <Amount value={m.target_amount} className="text-sm tabular-nums text-ink-soft" />
                       <MemberStatusBadge status={m.status} />
                       {isOwner && m.status === "active" && m.role !== "owner" && m.user_id !== profile?.id ? (
@@ -322,11 +322,11 @@ export default async function PlanDetailPage({ params }: { params: { id: string 
           <CardContent>
             <ul className="flex flex-col divide-y divide-line">
               {settlements.map((s) => (
-                <li key={s.id} className="flex items-center justify-between gap-3 py-3">
-                  <span className="inline-flex items-center gap-2 text-sm text-ink">
+                <li key={s.id} className="flex flex-col items-start justify-between gap-3 py-3 sm:flex-row sm:items-center">
+                  <span className="inline-flex min-w-0 flex-wrap items-center gap-2 text-sm text-ink">
                     {nameOf(s.from_member_id)} <ArrowRight className="size-4 text-ink-soft" /> {nameOf(s.to_member_id)}
                   </span>
-                  <div className="flex items-center gap-3">
+                  <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:gap-3">
                     <Amount value={s.amount} className="font-semibold tabular-nums text-ink" />
                     <SettlementStatusBadge status={s.status} />
                     {s.status === "pending" && s.created_by !== profile?.id &&

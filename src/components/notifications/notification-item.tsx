@@ -40,7 +40,7 @@ export function NotificationItem({ n }: { n: Notification }) {
   return (
     <li className={cn("flex items-start gap-3 py-3", !unread && "opacity-60")}>
       <span className={cn("mt-1.5 size-2 shrink-0 rounded-full", unread ? "bg-primary" : "bg-line")} />
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 break-words">
         <p className={cn("text-sm hover:underline", unread ? "font-medium text-ink" : "text-ink-soft")}>
           {n.link ? (
             <Link href={n.link} onClick={unread ? markRead : undefined} className="text-inherit">

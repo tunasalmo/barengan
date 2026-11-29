@@ -19,18 +19,18 @@ export function ConfirmSettlementButtons({ settlementId }: { settlementId: strin
   }, [state, router]);
 
   return (
-    <div className="flex flex-col items-end gap-1">
-      <div className="flex items-center gap-1">
+    <div className="flex flex-col items-stretch gap-1 sm:items-end">
+      <div className="flex flex-wrap items-center gap-1">
         <form action={action}>
           <input type="hidden" name="settlement_id" value={settlementId} />
           <input type="hidden" name="confirm" value="true" />
           <Button type="submit" variant="soft" size="sm"><Check /> Konfirmasi</Button>
         </form>
-        <form action={action} className="flex items-center gap-1">
+        <form action={action} className="flex min-w-0 items-center gap-1">
           <input type="hidden" name="settlement_id" value={settlementId} />
           <input type="hidden" name="confirm" value="false" />
-          <Input name="reason" placeholder="Alasan tolak" required className="h-8 w-32 text-xs" />
-          <Button type="submit" variant="ghost" size="sm" className="text-danger"><X /> Tolak</Button>
+          <Input name="reason" placeholder="Alasan tolak" required className="h-8 min-w-0 w-32 text-xs" />
+          <Button type="submit" variant="ghost" size="sm" className="shrink-0 text-danger"><X /> Tolak</Button>
         </form>
       </div>
       {state.error ? <p className="text-xs text-danger">{state.error}</p> : null}
