@@ -67,7 +67,7 @@ export function ExpenseDialog({ planId, members, usesFund }: { planId: string; m
             <Label htmlFor="name">Nama pengeluaran</Label>
             <Input id="name" name="name" required placeholder="Sewa villa" />
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="amount">Nominal (Rp)</Label>
               <Input id="amount" name="amount" inputMode="numeric" required value={amount}

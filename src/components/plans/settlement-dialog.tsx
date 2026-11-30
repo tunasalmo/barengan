@@ -17,11 +17,15 @@ export function SettlementDialog({
   planId,
   members,
   preset,
+  canManage = false,
+  memberId,
   triggerLabel = "Catat transfer",
 }: {
   planId: string;
   members: PlanMember[];
   preset?: { from: string; to: string; amount: number };
+  canManage?: boolean;
+  memberId?: string;
   triggerLabel?: string;
 }) {
   const router = useRouter();
@@ -48,21 +52,35 @@ export function SettlementDialog({
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <input type="hidden" name="plan_id" value={planId} />
           <input type="hidden" name="idempotency_key" value={key} />
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="from_member_id">Dari</Label>
-              <Select id="from_member_id" name="from_member_id" defaultValue={preset?.from} required>
-                {members.map((m) => <option key={m.id} value={m.id}>{m.profile?.full_name ?? "Anggota"}</option>)}
-              </Select>
+              {canManage ? (
+                <Select id="from_member_id" name="from_member_id" defaultValue={preset?.from} required>
+                  {members.map((m) => <option key={m.id} value={m.id}>{m.profile?.full_name ?? "Anggota"}</option>)}
+                </Select>
+              ) : (
+                <>
+                  <input type="hidden" name="from_member_id" value={memberId ?? ""} />
+                  <Input value={members.find((m) => m.id === memberId)?.profile?.full_name ?? "Anggota"} readOnly />
+                </>
+              )}
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="to_member_id">Ke</Label>
-              <Select id="to_member_id" name="to_member_id" defaultValue={preset?.to} required>
-                {members.map((m) => <option key={m.id} value={m.id}>{m.profile?.full_name ?? "Anggota"}</option>)}
-              </Select>
+              {canManage ? (
+                <Select id="to_member_id" name="to_member_id" defaultValue={preset?.to} required>
+                  {members.map((m) => <option key={m.id} value={m.id}>{m.profile?.full_name ?? "Anggota"}</option>)}
+                </Select>
+              ) : (
+                <>
+                  <input type="hidden" name="to_member_id" value={preset?.to ?? ""} />
+                  <Input value={members.find((m) => m.id === preset?.to)?.profile?.full_name ?? "Anggota"} readOnly />
+                </>
+              )}
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="amount">Nominal (Rp)</Label>
               <Input id="amount" name="amount" inputMode="numeric" required value={amount}

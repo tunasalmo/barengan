@@ -44,6 +44,8 @@ export default async function PlanDetailPage({ params }: { params: { id: string 
 
   const members = membersRaw as PlanMember[];
   const suggestions = suggestionsResult?.transfers ?? [];
+  const suggestionTotal = suggestions.reduce((total, transfer) => total + transfer.amount, 0);
+  const pendingSettlements = settlements.filter((settlement) => settlement.type === "settlement" && settlement.status === "pending").length;
   const active = members.filter((m) => m.status === "active");
   const myMember = active.find((m) => m.user_id === profile?.id);
   const isOwner = myMember?.role === "owner";
@@ -106,7 +108,7 @@ export default async function PlanDetailPage({ params }: { params: { id: string 
           <Card>
             <CardHeader className="flex-row items-center justify-between">
               <CardTitle>Saldo bersih per anggota</CardTitle>
-              {isManager ? <SettlementDialog planId={plan.id} members={active} /> : null}
+              {isManager ? <SettlementDialog planId={plan.id} members={active} canManage /> : null}
             </CardHeader>
             <CardContent>
               {balances ? (
@@ -151,26 +153,51 @@ export default async function PlanDetailPage({ params }: { params: { id: string 
           </Card>
 
           <Card>
-            <CardHeader><CardTitle>Rekomendasi pelunasan</CardTitle></CardHeader>
+            <CardHeader>
+              <CardTitle>Saran pembagian pelunasan</CardTitle>
+            </CardHeader>
             <CardContent>
+              <p className="mb-4 text-sm text-ink-soft">
+                Saran ini dihitung dari saldo transaksi yang sudah dikonfirmasi; pembayaran tidak dilakukan otomatis.
+                Pembayaran yang masih menunggu konfirmasi belum mengurangi saldo, jadi konfirmasikan dulu agar tidak mencatat transfer yang sama dua kali.
+              </p>
+              {pendingSettlements > 0 ? (
+                <div className="mb-4 rounded-lg border border-warning/30 bg-warning-soft px-3 py-2 text-sm text-warning">
+                  {pendingSettlements} pembayaran sedang menunggu konfirmasi dan belum diperhitungkan dalam saran ini.
+                </div>
+              ) : null}
+              {suggestions.length > 0 ? (
+                <p className="mb-3 text-sm font-medium text-ink">
+                  {suggestions.length} transfer disarankan · total <Amount value={suggestionTotal} className="tabular-nums" />
+                </p>
+              ) : null}
               {suggestions.length === 0 ? (
                 <p className="text-sm text-ink-soft">Semua anggota sudah lunas. Tidak ada transfer yang diperlukan.</p>
               ) : (
                 <ul className="flex flex-col gap-2">
                   {suggestions.map((s, i) => (
-                    <li key={i} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line p-3">
-                      <span className="inline-flex items-center gap-2 text-sm text-ink">
+                    <li key={i} className="flex flex-col items-start justify-between gap-3 rounded-lg border border-line p-3 sm:flex-row sm:items-center">
+                      <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm text-ink">
                         <span className="font-medium">{nameOf(s.from_member_id)}</span>
                         <ArrowRight className="size-4 text-ink-soft" />
                         <span className="font-medium">{nameOf(s.to_member_id)}</span>
                         <Amount value={s.amount} className="font-semibold tabular-nums" />
-                      </span>
-                      {isManager ? (
+                      </div>
+                      {myMember?.id === s.from_member_id ? (
                         <SettlementDialog
                           planId={plan.id}
                           members={active}
                           preset={{ from: s.from_member_id, to: s.to_member_id, amount: s.amount }}
-                          triggerLabel="Catat"
+                          memberId={myMember.id}
+                          triggerLabel="Catat transfer"
+                        />
+                      ) : isManager ? (
+                        <SettlementDialog
+                          planId={plan.id}
+                          members={active}
+                          preset={{ from: s.from_member_id, to: s.to_member_id, amount: s.amount }}
+                          canManage
+                          triggerLabel="Catat transfer"
                         />
                       ) : null}
                     </li>

@@ -66,7 +66,7 @@ export function ContributionDialog({
               onChange={(e) => setAmount(e.target.value)} placeholder="1.500.000" className="tabular-nums" />
             {amount && parseRupiah(amount) === null ? <p className="text-xs text-danger">Gunakan angka bulat.</p> : null}
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="paid_at">Tanggal bayar</Label>
               <Input id="paid_at" name="paid_at" type="date" />
