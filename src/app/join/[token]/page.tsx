@@ -19,7 +19,9 @@ export default async function JoinPage({ params }: { params: { token: string } }
             <p className="text-sm text-ink-soft">Masuk atau daftar dulu untuk menerima undangan ini.</p>
             <div className="flex w-full gap-2">
               <Button asChild className="flex-1"><Link href={`/login?next=/join/${params.token}`}>Masuk</Link></Button>
-              <Button asChild variant="secondary" className="flex-1"><Link href="/register">Daftar</Link></Button>
+              <Button asChild variant="secondary" className="flex-1">
+                <Link href={`/register?next=${encodeURIComponent(`/join/${params.token}`)}`}>Daftar</Link>
+              </Button>
             </div>
           </CardContent>
         </Card>
@@ -45,6 +47,6 @@ export default async function JoinPage({ params }: { params: { token: string } }
 
   const r = result as { kind?: string; id?: string } | null;
   if (r?.kind === "plan" && r.id) redirect(`/plans/${r.id}`);
-  if (r?.kind === "group" && r.id) redirect(`/dashboard`);
+  if (r?.kind === "group" && r.id) redirect(`/groups/${r.id}`);
   redirect("/dashboard");
 }

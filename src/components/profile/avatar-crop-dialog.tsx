@@ -19,12 +19,13 @@ interface Props {
   onOpenChange: (v: boolean) => void;
   src: string | null;
   name: string;
+  subject?: string;
   busy: boolean;
   onConfirm: (file: File) => void;
 }
 
-/** Crop lingkaran untuk foto profil: geser untuk menggeser, slider untuk zoom. */
-export function AvatarCropDialog({ open, onOpenChange, src, name, busy, onConfirm }: Props) {
+/** Crop foto berbentuk lingkaran: geser untuk memposisikan, slider untuk zoom. */
+export function AvatarCropDialog({ open, onOpenChange, src, name, subject = "profil", busy, onConfirm }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [img, setImg] = useState<HTMLImageElement | null>(null);
   const [dims, setDims] = useState<{ w: number; h: number } | null>(null);
@@ -113,7 +114,7 @@ export function AvatarCropDialog({ open, onOpenChange, src, name, busy, onConfir
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-sm">
         <DialogHeader>
-          <DialogTitle>Atur foto profil</DialogTitle>
+          <DialogTitle>Atur foto {subject}</DialogTitle>
           <DialogDescription>
             Geser untuk memposisikan, gunakan slider untuk memperbesar. Hasil disimpan persegi.
           </DialogDescription>
@@ -127,7 +128,7 @@ export function AvatarCropDialog({ open, onOpenChange, src, name, busy, onConfir
           onPointerCancel={endDrag}
           className="relative mx-auto size-72 touch-none select-none overflow-hidden rounded-full bg-ink/90"
           role="img"
-          aria-label="Pratinjau area foto profil"
+          aria-label={`Pratinjau area foto ${subject}`}
         >
           {dims ? (
             <img

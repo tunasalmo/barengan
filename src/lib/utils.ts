@@ -5,6 +5,24 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+export function safeRedirectPath(value: string, fallback = "/dashboard"): string {
+  if (!value.startsWith("/") || value.startsWith("//")) return fallback;
+  try {
+    const url = new URL(value, "http://barengan.local");
+    const decodedPath = decodeURIComponent(url.pathname);
+    if (
+      url.origin !== "http://barengan.local" ||
+      decodedPath.startsWith("//") ||
+      decodedPath.includes("\\")
+    ) {
+      return fallback;
+    }
+    return `${url.pathname}${url.search}${url.hash}`;
+  } catch {
+    return fallback;
+  }
+}
+
 /** UUID v4 untuk idempotency key operasi keuangan (PRD §8.7). */
 export function newIdempotencyKey(): string {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) return crypto.randomUUID();

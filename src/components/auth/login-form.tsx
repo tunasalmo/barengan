@@ -25,7 +25,7 @@ export function LoginForm({ next }: { next: string }) {
       <SubmitButton>Masuk</SubmitButton>
       <div className="flex items-center justify-between text-sm">
         <Link href="/reset" className="text-ink-soft hover:text-ink">Lupa kata sandi?</Link>
-        <Link href="/register" className="font-medium text-primary-dark hover:underline">Daftar</Link>
+        <Link href={`/register?next=${encodeURIComponent(next)}`} className="font-medium text-primary-dark hover:underline">Daftar</Link>
       </div>
     </form>
   );

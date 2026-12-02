@@ -12,6 +12,7 @@ import { StatusControl } from "@/components/plans/status-control";
 import { VerifyButtons } from "@/components/plans/verify-buttons";
 import { ProofButton } from "@/components/plans/proof-button";
 import { ReverseTransactionButton } from "@/components/plans/reverse-transaction-button";
+import { EditPlanDialog } from "@/components/plans/edit-plan-dialog";
 import { RealtimeRefresh } from "@/components/realtime-refresh";
 import { planRealtimeSpec } from "@/lib/realtime";
 import { Amount } from "@/components/money";
@@ -21,7 +22,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
-  computeBalances, getActivityLogs, getCurrentProfile, getPlan, getBudgets, getContributions,
+  computeBalances, getActivityLogs, getCurrentProfile, getPlan, getBudgets, getContributions, getPlanCategories,
   getExpenses, getMembers, getSettlements, suggestSettlements,
 } from "@/lib/data";
 import { balanceLabel } from "@/lib/domain/money";
@@ -32,7 +33,7 @@ export default async function PlanDetailPage({ params }: { params: { id: string 
   const plan = await getPlan(params.id);
   if (!plan) notFound();
 
-  const [profile, membersRaw, budgets, contributions, expenses, settlements, balances, suggestionsResult, activityLogs] =
+  const [profile, membersRaw, budgets, contributions, expenses, settlements, balances, suggestionsResult, activityLogs, categories] =
     await Promise.all([
       getCurrentProfile(),
       getMembers(params.id),
@@ -43,6 +44,7 @@ export default async function PlanDetailPage({ params }: { params: { id: string 
       computeBalances(params.id),
       suggestSettlements(params.id),
       getActivityLogs(params.id),
+      getPlanCategories(),
     ]);
 
   const members = membersRaw as PlanMember[];
@@ -106,6 +108,9 @@ export default async function PlanDetailPage({ params }: { params: { id: string 
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {isManager ? <InviteButton planId={plan.id} /> : null}
+            {isOwner && plan.status !== "completed" && plan.status !== "cancelled" ? (
+              <EditPlanDialog plan={plan} members={active} categories={categories} />
+            ) : null}
             {canCorrectTransactions ? <JoinCodeButton planId={plan.id} /> : null}
             {isOwner ? <StatusControl planId={plan.id} status={plan.status} /> : null}
           </div>
@@ -264,7 +269,14 @@ export default async function PlanDetailPage({ params }: { params: { id: string 
                         <p className="text-xs text-ink-soft">{c.paid_at ? formatDate(c.paid_at) : "—"}{c.method ? ` · ${c.method}` : ""}</p>
                       </div>
                       <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:gap-3">
-                        <Amount value={c.amount} className="font-semibold tabular-nums text-ink" />
+                        <Amount
+                          value={c.reverses_id ? -c.amount : c.amount}
+                          className={`font-semibold tabular-nums ${c.reverses_id ? "text-danger" : "text-ink"}`}
+                        />
+                        {c.reverses_id ? <span className="text-xs text-danger">Koreksi</span> : null}
+                        {!c.reverses_id && reversibleContributions.has(c.id) ? (
+                          <span className="text-xs text-ink-soft">Sudah dikoreksi</span>
+                        ) : null}
                         <ContributionStatusBadge status={c.status} />
                         {c.status === "pending" && c.member_id !== myMember?.id && isManager ? (
                           <VerifyButtons contributionId={c.id} />
@@ -303,7 +315,14 @@ export default async function PlanDetailPage({ params }: { params: { id: string 
                         </p>
                       </div>
                     <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:gap-3">
-                        <Amount value={e.amount} className="font-semibold tabular-nums text-ink" />
+                        <Amount
+                          value={e.reverses_id ? -e.amount : e.amount}
+                          className={`font-semibold tabular-nums ${e.reverses_id ? "text-danger" : "text-ink"}`}
+                        />
+                        {e.reverses_id ? <span className="text-xs text-danger">Koreksi</span> : null}
+                        {!e.reverses_id && reversibleExpenses.has(e.id) ? (
+                          <span className="text-xs text-ink-soft">Sudah dikoreksi</span>
+                        ) : null}
                         {canCorrectTransactions && !e.reverses_id &&
                         !reversibleExpenses.has(e.id) ? (
                           <ReverseTransactionButton planId={plan.id} kind="expense" transactionId={e.id} />
@@ -393,7 +412,14 @@ export default async function PlanDetailPage({ params }: { params: { id: string 
                     {nameOf(s.from_member_id)} <ArrowRight className="size-4 text-ink-soft" /> {nameOf(s.to_member_id)}
                   </span>
                   <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:gap-3">
-                    <Amount value={s.amount} className="font-semibold tabular-nums text-ink" />
+                    <Amount
+                      value={s.reverses_id ? -s.amount : s.amount}
+                      className={`font-semibold tabular-nums ${s.reverses_id ? "text-danger" : "text-ink"}`}
+                    />
+                    {s.reverses_id ? <span className="text-xs text-danger">Koreksi</span> : null}
+                    {!s.reverses_id && reversibleSettlements.has(s.id) ? (
+                      <span className="text-xs text-ink-soft">Sudah dikoreksi</span>
+                    ) : null}
                     <SettlementStatusBadge status={s.status} />
                     {s.status === "pending" && s.created_by !== profile?.id &&
                     (isManager || members.find((m) => m.id === s.to_member_id)?.user_id === profile?.id) ? (
@@ -418,14 +444,18 @@ export default async function PlanDetailPage({ params }: { params: { id: string 
           {activityLogs.length === 0 ? (
             <p className="text-sm text-ink-soft">Belum ada aktivitas tercatat.</p>
           ) : (
-            <ol className="flex flex-col divide-y divide-line">
+            <ol
+              aria-label="Daftar riwayat aktivitas"
+              tabIndex={0}
+              className="max-h-[22.5rem] overflow-y-auto overscroll-contain pr-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+            >
               {activityLogs.map((entry) => (
-                <li key={entry.id} className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-ink">{activityLabel(entry.action)}</p>
-                    <p className="text-xs text-ink-soft">{actorName(entry.actor_id)}</p>
+                <li key={entry.id} className="flex h-[4.5rem] shrink-0 flex-col justify-center gap-1 border-b border-line py-1.5 last:border-0 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-ink">{activityLabel(entry.action)}</p>
+                    <p className="truncate text-xs text-ink-soft">{actorName(entry.actor_id)}</p>
                   </div>
-                  <time dateTime={entry.created_at} className="text-xs text-ink-soft">
+                  <time dateTime={entry.created_at} className="shrink-0 whitespace-nowrap text-xs text-ink-soft">
                     {new Intl.DateTimeFormat("id-ID", {
                       dateStyle: "medium",
                       timeStyle: "short",

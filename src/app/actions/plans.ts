@@ -12,6 +12,11 @@ export interface ActionState {
   ok?: boolean;
 }
 
+export interface PlanEditState {
+  error: string | null;
+  ok?: boolean;
+}
+
 const budgetItem = z.object({
   id: z.string().uuid().optional(),
   name: z.string().min(1).max(120),
@@ -24,6 +29,14 @@ function mapRpcError(message: string): string {
   if (m.includes("EMAIL_NOT_VERIFIED")) return "Verifikasi email kamu terlebih dahulu.";
   if (m.includes("SPLIT_SUM_MISMATCH")) return "Total pembagian harus sama dengan nominal pengeluaran.";
   if (m.includes("CUSTOM_SUM_MISMATCH")) return "Total target custom harus sama dengan budget plan.";
+  if (m.includes("INVALID_TARGET")) return "Target nominal harus Rupiah bulat dan tidak boleh negatif.";
+  if (m.includes("PERCENTAGE_SUM_MISMATCH")) return "Total persentase harus tepat 100%.";
+  if (m.includes("INVALID_PERCENTAGE")) return "Persentase harus antara 0–100 dengan maksimal 2 angka desimal.";
+  if (m.includes("CUSTOM_TARGETS_INCOMPLETE")) return "Target harus diisi untuk semua anggota aktif.";
+  if (m.includes("INVALID_CATEGORY")) return "Kategori plan tidak valid.";
+  if (m.includes("INVALID_DATES")) return "Tanggal selesai tidak boleh sebelum tanggal mulai.";
+  if (m.includes("INVALID_MAX_MEMBERS")) return "Batas anggota harus lebih dari nol.";
+  if (m.includes("GROUP_ARCHIVED")) return "Grup sudah diarsipkan.";
   if (m.includes("SELF_VERIFY") || m.includes("SELF_VERIFICATION") || m.includes("SELF_CONFIRM"))
     return "Tidak bisa memverifikasi transaksi kamu sendiri.";
   if (m.includes("NOT_PENDING") || m.includes("ALREADY_PROCESSED")) return "Transaksi ini sudah diproses.";
@@ -49,6 +62,81 @@ function mapRpcError(message: string): string {
   return "Terjadi kesalahan. Coba lagi.";
 }
 
+export async function updatePlanAction(_prev: PlanEditState, fd: FormData): Promise<PlanEditState> {
+  const parsed = z.object({
+    plan_id: z.string().uuid(),
+    name: z.string().trim().min(1).max(120),
+    description: z.string().max(2000),
+    category_id: z.union([z.literal(""), z.string().uuid()]),
+    start_date: z.union([z.literal(""), z.string().date()]),
+    target_date: z.union([z.literal(""), z.string().date()]),
+  }).safeParse({
+    plan_id: String(fd.get("plan_id") ?? ""),
+    name: String(fd.get("name") ?? "").trim(),
+    description: String(fd.get("description") ?? ""),
+    category_id: String(fd.get("category_id") ?? ""),
+    start_date: String(fd.get("start_date") ?? ""),
+    target_date: String(fd.get("target_date") ?? ""),
+  });
+  if (!parsed.success) return { error: "Periksa kembali nama, kategori, dan tanggal plan." };
+  const value = parsed.data;
+  if (value.start_date && value.target_date && value.target_date < value.start_date) {
+    return { error: "Tanggal selesai tidak boleh sebelum tanggal mulai." };
+  }
+
+  const supabase = createClient();
+  const { error } = await supabase.rpc("update_plan", {
+    p_plan_id: value.plan_id,
+    p_name: value.name,
+    p_description: value.description,
+    p_category_id: value.category_id || null,
+    p_clear_category: !value.category_id,
+    p_start_date: value.start_date || null,
+    p_target_date: value.target_date || null,
+    p_clear_start_date: !value.start_date,
+    p_clear_target_date: !value.target_date,
+  });
+  if (error) return { error: mapRpcError(error.message) };
+  return { ok: true, error: null };
+}
+
+export async function setContributionTargetsAction(_prev: PlanEditState, fd: FormData): Promise<PlanEditState> {
+  const planId = String(fd.get("plan_id") ?? "");
+  const method = String(fd.get("method") ?? "");
+  if (!z.string().uuid().safeParse(planId).success) return { error: "Plan tidak valid." };
+  if (!z.enum(["equal", "custom", "percentage"]).safeParse(method).success) {
+    return { error: "Metode pembagian tidak valid." };
+  }
+
+  let custom: Record<string, number> | null = null;
+  if (method !== "equal") {
+    let raw: unknown;
+    try {
+      raw = JSON.parse(String(fd.get("targets") ?? "{}"));
+    } catch {
+      return { error: "Target anggota tidak valid." };
+    }
+    const parsed = z.record(z.string().uuid(), z.number().finite().nonnegative()).safeParse(raw);
+    if (!parsed.success) return { error: "Target anggota tidak valid." };
+    custom = parsed.data;
+    if (method === "custom" && Object.values(custom).some((amount) => !Number.isSafeInteger(amount))) {
+      return { error: "Target nominal harus Rupiah bulat." };
+    }
+    if (method === "percentage" && Object.values(custom).some((amount) => amount > 100 || Math.round(amount * 100) !== amount * 100)) {
+      return { error: "Persentase harus antara 0–100 dengan maksimal 2 angka desimal." };
+    }
+  }
+
+  const supabase = createClient();
+  const { error } = await supabase.rpc("set_contribution_targets", {
+    p_plan_id: planId,
+    p_method: method,
+    p_custom: custom,
+  });
+  if (error) return { error: mapRpcError(error.message) };
+  return { ok: true, error: null };
+}
+
 /** Buat plan custom dengan rincian budget. */
 export async function createCustomPlanAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
   const schema = z.object({
@@ -57,6 +145,7 @@ export async function createCustomPlanAction(_prev: ActionState, fd: FormData): 
     visibility: z.enum(["private", "public"]).default("private"),
     start_date: z.string().optional(),
     end_date: z.string().optional(),
+    group_id: z.string().uuid().optional(),
     items: z.array(budgetItem).min(1),
   });
   let parsed;
@@ -67,6 +156,7 @@ export async function createCustomPlanAction(_prev: ActionState, fd: FormData): 
       visibility: String(fd.get("visibility") ?? "private"),
       start_date: String(fd.get("start_date") ?? "") || undefined,
       end_date: String(fd.get("end_date") ?? "") || undefined,
+      group_id: String(fd.get("group_id") ?? "") || undefined,
       items: JSON.parse(String(fd.get("items") ?? "[]")),
     });
   } catch {
@@ -79,6 +169,7 @@ export async function createCustomPlanAction(_prev: ActionState, fd: FormData): 
     p_description: parsed.description ?? null,
     p_start_date: parsed.start_date ?? null,
     p_target_date: parsed.end_date ?? null,
+    p_group_id: parsed.group_id ?? null,
     p_split_method: "equal",
     p_uses_cash_fund: true,
     p_budget_items: parsed.items as BudgetItemInput[],
@@ -247,10 +338,23 @@ export interface InviteState {
 }
 
 export async function createInvitationAction(_prev: InviteState, fd: FormData): Promise<InviteState> {
+  const planId = String(fd.get("plan_id") ?? "");
+  const groupId = String(fd.get("group_id") ?? "");
+  const maxUsesText = String(fd.get("max_uses") ?? "").trim();
+  const maxUses = maxUsesText ? Number(maxUsesText) : null;
+  if ((!planId && !groupId) || (planId && groupId)) {
+    return { error: "Pilih plan atau grup untuk undangan ini." };
+  }
+  if (planId && !z.string().uuid().safeParse(planId).success) return { error: "Plan tidak valid." };
+  if (groupId && !z.string().uuid().safeParse(groupId).success) return { error: "Grup tidak valid." };
+  if (maxUses !== null && (!Number.isSafeInteger(maxUses) || maxUses < 1)) {
+    return { error: "Batas pemakaian harus berupa bilangan bulat positif." };
+  }
   const supabase = createClient();
   const { data, error } = await supabase.rpc("create_invitation", {
-    p_plan_id: String(fd.get("plan_id") ?? ""),
-    p_max_uses: fd.get("max_uses") ? Number(fd.get("max_uses")) : null,
+    p_plan_id: planId || null,
+    p_group_id: groupId || null,
+    p_max_uses: maxUses,
     p_expires_days: 7,
   });
   if (error) return { error: mapRpcError(error.message) };

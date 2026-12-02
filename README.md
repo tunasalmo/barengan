@@ -63,6 +63,11 @@ Migrasi ada di `supabase/migrations/` dan harus dijalankan **berurutan**:
 | `20261127000006_grants_fix.sql` | Perbaikan hak akses fungsi policy & `service_role` (wajib bila 02 versi lama sudah terlanjur diterapkan) |
 | `20261127000007_realtime.sql` | Aktifkan Realtime (publication `supabase_realtime`) untuk notifikasi & saldo live |
 | `20261127000008_notif_link.sql` | Perbaiki link notifikasi (hilangkan subpath non-route) + trigger normalisasi |
+| `20261130000001_roadmap_fase1.sql` | Join plan dengan kode 8 digit + reversal transaksi |
+| `20261202000001_phase1_plan_editing.sql` | Edit metadata plan + target kontribusi persentase |
+| `20261202000002_phase1_group_management.sql` | Foto grup + validasi undangan untuk grup yang belum diarsipkan |
+| `20261202000003_group_feature_core.sql` | Ringkasan plan grup, aktivitas grup, perubahan role anggota, dan pencegahan plan baru di grup arsip |
+| `20261202000004_group_member_rpc_only.sql` | Batasi perubahan keanggotaan grup melalui RPC tervalidasi |
 
 **Cara A — Supabase CLI (disarankan):**
 
@@ -75,7 +80,7 @@ supabase db push                            # menerapkan semua migrasi
 
 **Cara B — SQL Editor manual:**
 
-Buka SQL Editor di dashboard Supabase, lalu jalankan isi kelima file migrasi di atas
+Buka SQL Editor di dashboard Supabase, lalu jalankan isi seluruh file migrasi di atas
 satu per satu sesuai urutan. Terakhir jalankan `supabase/seed.sql`
 (mengisi kategori dan template plan bawaan).
 
@@ -129,8 +134,8 @@ npm run typecheck  # tsc --noEmit
 npm run build      # build produksi
 ```
 
-Tes database (pgTAP) menguji RLS, alur plan/undangan, invarian saldo, dan RPC keuangan
-(idempotency, larangan verifikasi diri, equal split, reversal):
+Tes database (pgTAP) menguji RLS, alur plan/undangan, invarian saldo, RPC keuangan
+(idempotency, larangan verifikasi diri, equal split, reversal), dan akses fitur grup:
 
 ```bash
 supabase start     # butuh Docker; menjalankan Postgres lokal
@@ -153,7 +158,7 @@ supabase test db   # menjalankan supabase/tests/*.sql
 src/
   app/
     (auth)/        login, register, verify (OTP), reset, reset/confirm
-    (app)/         dashboard, plans, plans/new, plans/[id], notifications, profile
+    (app)/         dashboard, plans, groups, notifications, profile
     join/[token]/  terima undangan
     actions/       server actions (auth, plans, members, proofs, misc)
   components/      UI kit + komponen domain (plan, auth, status, money)

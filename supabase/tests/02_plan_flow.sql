@@ -119,7 +119,40 @@ set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","r
 select throws_matching($$ select public.set_contribution_targets(p_plan_id => (select plan_id from _t), p_method => 'custom',
   p_custom => '{"11111111-1111-1111-1111-111111111111":1,"22222222-2222-2222-2222-222222222222":1,"33333333-3333-3333-3333-333333333333":1}') $$,
   'CUSTOM_SUM_MISMATCH', 'Σ target custom ≠ budget ditolak');
+
+select public.set_contribution_targets(p_plan_id => (select plan_id from _t), p_method => 'percentage',
+  p_custom => '{"11111111-1111-1111-1111-111111111111":33.33,"22222222-2222-2222-2222-222222222222":33.33,"33333333-3333-3333-3333-333333333333":33.34}');
 reset role; reset request.jwt.claims;
+select is((select split_method::text from public.plans where id = (select plan_id from _t)), 'percentage',
+  'metode persentase tersimpan');
+select is((select sum(percentage) from public.plan_members where plan_id = (select plan_id from _t) and status = 'active'), 100.00::numeric,
+  'total persentase anggota tepat 100%');
+select is((select sum(target_amount) from public.plan_members where plan_id = (select plan_id from _t) and status = 'active'), 9000000::numeric,
+  'target hasil pembagian persentase sama dengan budget');
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated"}';
+select throws_matching($$ select public.set_contribution_targets(p_plan_id => (select plan_id from _t), p_method => 'percentage',
+  p_custom => '{"11111111-1111-1111-1111-111111111111":33,"22222222-2222-2222-2222-222222222222":33,"33333333-3333-3333-3333-333333333333":33}') $$,
+  'PERCENTAGE_SUM_MISMATCH', 'total persentase selain 100% ditolak');
+reset role; reset request.jwt.claims;
+insert into public.categories (name, type) values ('Kategori Edit Plan', 'plan');
+update _t set cat_id = (select id from public.categories where name = 'Kategori Edit Plan' and type = 'plan');
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated"}';
+select public.update_plan(
+  p_plan_id => (select plan_id from _t),
+  p_name => 'Liburan Uji Diperbarui',
+  p_description => 'Deskripsi diperbarui',
+  p_category_id => (select cat_id from _t),
+  p_start_date => '2026-12-10',
+  p_target_date => '2026-12-12');
+reset role; reset request.jwt.claims;
+select is((select name from public.plans where id = (select plan_id from _t)), 'Liburan Uji Diperbarui',
+  'nama plan dapat diperbarui');
+select is((select category_id from public.plans where id = (select plan_id from _t)), (select cat_id from _t),
+  'kategori plan dapat diperbarui');
+select is((select target_date from public.plans where id = (select plan_id from _t)), '2026-12-12'::date,
+  'tanggal target dapat diperbarui');
 
 -- ============ STATUS PLAN ============
 set local role authenticated;

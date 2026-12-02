@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { safeRedirectPath } from "@/lib/utils";
 
 export interface AuthState {
   error: string | null;
@@ -17,6 +18,7 @@ export async function registerAction(_prev: AuthState, fd: FormData): Promise<Au
   const email = str(fd, "email").toLowerCase();
   const password = String(fd.get("password") ?? "");
   const fullName = str(fd, "full_name");
+  const next = safeRedirectPath(str(fd, "next"));
   if (!email || !password || !fullName) return { error: "Semua kolom wajib diisi." };
   if (password.length < 8) return { error: "Kata sandi minimal 8 karakter." };
 
@@ -27,30 +29,31 @@ export async function registerAction(_prev: AuthState, fd: FormData): Promise<Au
     options: { data: { full_name: fullName } },
   });
   if (error) return { error: mapAuthError(error.message) };
-  redirect(`/verify?email=${encodeURIComponent(email)}`);
+  redirect(`/verify?email=${encodeURIComponent(email)}&next=${encodeURIComponent(next)}`);
 }
 
 /** Verifikasi OTP email (tipe signup). */
 export async function verifyAction(_prev: AuthState, fd: FormData): Promise<AuthState> {
   const email = str(fd, "email").toLowerCase();
   const token = str(fd, "token");
+  const next = safeRedirectPath(str(fd, "next"));
   if (!email || !token) return { error: "Email dan kode OTP wajib diisi." };
   const supabase = createClient();
   const { error } = await supabase.auth.verifyOtp({ email, token, type: "signup" });
   if (error) return { error: mapAuthError(error.message) };
-  redirect("/dashboard");
+  redirect(next);
 }
 
 /** Masuk: email + password. */
 export async function loginAction(_prev: AuthState, fd: FormData): Promise<AuthState> {
   const email = str(fd, "email").toLowerCase();
   const password = String(fd.get("password") ?? "");
-  const next = str(fd, "next") || "/dashboard";
+  const next = safeRedirectPath(str(fd, "next"));
   if (!email || !password) return { error: "Email dan kata sandi wajib diisi." };
   const supabase = createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) return { error: mapAuthError(error.message) };
-  redirect(next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard");
+  redirect(next);
 }
 
 /** Kirim OTP reset kata sandi. */

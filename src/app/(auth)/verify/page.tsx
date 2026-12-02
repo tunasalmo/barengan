@@ -1,7 +1,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { VerifyForm } from "@/components/auth/verify-form";
 
-export default function VerifyPage({ searchParams }: { searchParams: { email?: string } }) {
+export default function VerifyPage({ searchParams }: { searchParams: { email?: string; next?: string } }) {
   return (
     <Card>
       <CardHeader>
@@ -11,7 +11,7 @@ export default function VerifyPage({ searchParams }: { searchParams: { email?: s
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <VerifyForm email={searchParams.email ?? ""} />
+        <VerifyForm email={searchParams.email ?? ""} next={searchParams.next ?? "/dashboard"} />
       </CardContent>
     </Card>
   );

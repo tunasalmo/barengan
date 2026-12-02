@@ -8,10 +8,11 @@ import { Label } from "@/components/ui/label";
 
 const initial: AuthState = { error: null };
 
-export function RegisterForm() {
+export function RegisterForm({ next }: { next: string }) {
   const [state, action] = useFormState(registerAction, initial);
   return (
     <form action={action} className="flex flex-col gap-4">
+      <input type="hidden" name="next" value={next} />
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="full_name">Nama lengkap</Label>
         <Input id="full_name" name="full_name" autoComplete="name" required placeholder="Nama kamu" />
@@ -29,7 +30,7 @@ export function RegisterForm() {
       <SubmitButton>Daftar</SubmitButton>
       <p className="text-center text-sm text-ink-soft">
         Sudah punya akun?{" "}
-        <Link href="/login" className="font-medium text-primary-dark hover:underline">Masuk</Link>
+        <Link href={`/login?next=${encodeURIComponent(next)}`} className="font-medium text-primary-dark hover:underline">Masuk</Link>
       </p>
     </form>
   );

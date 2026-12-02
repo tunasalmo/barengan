@@ -3,6 +3,43 @@
 export type SystemRole = "user" | "admin";
 export type ProfileStatus = "active" | "suspended";
 export type GroupRole = "admin" | "member";
+export interface Group {
+  id: string;
+  name: string;
+  description: string;
+  photo: string | null;
+  owner_id: string;
+  archived_at: string | null;
+  created_at: string;
+}
+export interface GroupMember {
+  id: string;
+  group_id: string;
+  user_id: string;
+  role: GroupRole;
+  joined_at: string;
+  left_at: string | null;
+  profile?: Pick<Profile, "full_name" | "avatar_url">;
+}
+export interface GroupPlanSummary {
+  plan_id: string;
+  name: string;
+  status: PlanStatus;
+  target_budget: number;
+  contributed_amount: number;
+  created_at: string;
+  start_date: string | null;
+  target_date: string | null;
+  archived_at: string | null;
+  can_access: boolean;
+}
+export interface GroupActivityItem {
+  event_id: string;
+  action: string;
+  actor_id: string | null;
+  created_at: string;
+  entity_type: string | null;
+}
 export type PlanStatus = "planning" | "collecting" | "in_progress" | "completed" | "cancelled";
 export type PlanVisibility = "private" | "public";
 export type PlanRole = "owner" | "treasurer" | "member";
@@ -66,7 +103,7 @@ export interface PlanMember {
   role: PlanRole;
   status: MemberStatus;
   target_amount: number;
-  percentage: number | null;
+  percentage?: number | null;
   joined_at: string;
   profile?: Pick<Profile, "full_name" | "avatar_url">;
 }

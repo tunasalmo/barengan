@@ -22,6 +22,10 @@ const LABELS: Record<string, string> = {
   targets_changed: "Target kontribusi diubah",
 };
 
+export function notificationLabel(type: string): string {
+  return LABELS[type] ?? type.replace(/_/g, " ");
+}
+
 export function NotificationItem({ n }: { n: Notification }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -35,7 +39,7 @@ export function NotificationItem({ n }: { n: Notification }) {
     });
   }
 
-  const label = LABELS[n.type] ?? n.type.replace(/_/g, " ");
+  const label = notificationLabel(n.type);
 
   return (
     <li className={cn("flex items-start gap-3 py-3", !unread && "opacity-60")}>

@@ -6,6 +6,10 @@ import type {
   ActivityLog,
   Contribution,
   Expense,
+  Group,
+  GroupActivityItem,
+  GroupMember,
+  GroupPlanSummary,
   Plan,
   PlanBudget,
   PlanMember,
@@ -61,6 +65,63 @@ export async function listMyPlans(): Promise<MyPlanRow[]> {
   return ((data ?? []) as unknown as MyPlanRow[]).filter((r) => r.plans);
 }
 
+export interface MyGroupRow {
+  role: GroupMember["role"];
+  group: Group;
+}
+
+export async function listMyGroups(): Promise<MyGroupRow[]> {
+  const supabase = createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return [];
+  const { data } = await supabase
+    .from("group_members")
+    .select("role, groups(*)")
+    .eq("user_id", user.id)
+    .is("left_at", null)
+    .order("joined_at", { ascending: false });
+  return ((data ?? []) as unknown as { role: GroupMember["role"]; groups: Group | null }[])
+    .filter((row) => row.groups)
+    .map((row) => ({ role: row.role, group: row.groups as Group }));
+}
+
+export async function getGroupDetails(groupId: string): Promise<{ group: Group; members: GroupMember[] } | null> {
+  const supabase = createClient();
+  const { data: groupData } = await supabase.from("groups").select("*").eq("id", groupId).maybeSingle();
+  if (!groupData) return null;
+  const { data: memberData } = await supabase
+    .from("group_members")
+    .select("*, profile:profiles(full_name, avatar_path)")
+    .eq("group_id", groupId)
+    .order("joined_at", { ascending: true });
+  const rows = (memberData ?? []) as unknown as (GroupMember & {
+    profile?: { full_name: string; avatar_path: string | null };
+  })[];
+  return {
+    group: groupData as Group,
+    members: rows.map((member) => ({
+      ...member,
+      profile: member.profile
+        ? { full_name: member.profile.full_name, avatar_url: avatarPublicUrl(member.profile.avatar_path) }
+        : undefined,
+    })),
+  };
+}
+
+export async function getGroupPlans(groupId: string): Promise<GroupPlanSummary[]> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("get_group_plans", { p_group_id: groupId });
+  if (error) throw new Error(`Gagal memuat plan grup: ${error.message}`);
+  return (data ?? []) as GroupPlanSummary[];
+}
+
+export async function getGroupActivity(groupId: string): Promise<GroupActivityItem[]> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("get_group_activity", { p_group_id: groupId });
+  if (error) throw new Error(`Gagal memuat aktivitas grup: ${error.message}`);
+  return (data ?? []) as GroupActivityItem[];
+}
+
 export async function getPlan(id: string): Promise<Plan | null> {
   const supabase = createClient();
   const { data } = await supabase.from("plans").select("*").eq("id", id).single();
@@ -93,6 +154,22 @@ export async function getBudgets(planId: string): Promise<PlanBudget[]> {
     .eq("plan_id", planId)
     .order("sort_order", { ascending: true });
   return (data ?? []) as PlanBudget[];
+}
+
+export interface PlanCategory {
+  id: string;
+  name: string;
+  is_active: boolean;
+}
+
+export async function getPlanCategories(): Promise<PlanCategory[]> {
+  const supabase = createClient();
+  const { data } = await supabase
+    .from("categories")
+    .select("id, name, is_active")
+    .in("type", ["plan", "both"])
+    .order("name");
+  return (data ?? []) as PlanCategory[];
 }
 
 export async function getContributions(planId: string): Promise<Contribution[]> {

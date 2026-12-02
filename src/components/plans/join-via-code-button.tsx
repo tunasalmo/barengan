@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useFormState } from "react-dom";
+import { KeyRound } from "lucide-react";
 import { joinViaCodeAction, type JoinCodeState } from "@/app/actions/plans";
 import { SubmitButton } from "@/components/auth/submit-button";
 import { Button } from "@/components/ui/button";
@@ -12,7 +13,13 @@ import { Label } from "@/components/ui/label";
 
 const initial: JoinCodeState = { error: null };
 
-export function JoinViaCodeButton() {
+export function JoinViaCodeButton({
+  compact = false,
+  onClick,
+}: {
+  compact?: boolean;
+  onClick?: () => void;
+}) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [state, action] = useFormState(joinViaCodeAction, initial);
@@ -24,7 +31,18 @@ export function JoinViaCodeButton() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button type="button" variant="secondary">Gabung dengan kode</Button>
+        <Button
+          type="button"
+          variant="secondary"
+          size="md"
+          className={compact ? "w-full md:size-9 md:px-0" : "w-full"}
+          onClick={onClick}
+          aria-label="Gabung dengan kode"
+          title={compact ? "Gabung dengan kode" : undefined}
+        >
+          <KeyRound />
+          <span className={compact ? "md:sr-only" : undefined}>Gabung dengan kode</span>
+        </Button>
       </DialogTrigger>
       <DialogContent className="max-w-sm">
         <DialogHeader>

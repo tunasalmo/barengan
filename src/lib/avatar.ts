@@ -11,6 +11,13 @@ export function avatarPublicUrl(path: string | null | undefined): string | null 
   return `${base}/storage/v1/object/public/${AVATAR_BUCKET}/${path}`;
 }
 
+export function coverPublicUrl(path: string | null | undefined): string | null {
+  if (!path) return null;
+  const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!base) return null;
+  return `${base}/storage/v1/object/public/covers/${path}`;
+}
+
 export function isAvatarMime(type: string): boolean {
   return (AVATAR_MIME as readonly string[]).includes(type);
 }

@@ -16,30 +16,33 @@ Selesai:
 - [x] Onboarding akun baru di dashboard (alur "buat plan → undang → setoran pertama", bisa disembunyikan).
 - [x] Badge unread live di layout tanpa perlu refresh halaman (subscription Realtime ke notifikasi pengguna).
 
-## Fase 1 — Fitur inti (mayoritas tinggal UI; RPC/DB sudah siap)
+## Fase 1 — Fitur inti (selesai; GRP-06 ditunda)
 
 1.1 Edit plan + atur target & pembagian
-- Edit nama/deskripsi/kategori/tanggal (RPC `update_plan`).
-- Ganti metode split: equal / custom / persentase (RPC `set_contribution_targets`, `create_custom_plan`).
-- Ubah target nominal per anggota (jumlah harus tetap = target budget).
-- UI: tombol "Edit" di halaman detail plan + dialog.
+- [x] Edit nama/deskripsi/kategori/tanggal (RPC `update_plan`).
+- [x] Ganti metode split: equal / custom / persentase (RPC `set_contribution_targets`).
+- [x] Ubah target nominal per anggota; jumlah harus tetap = target budget.
+- [x] UI tombol edit plan dan dialog pembagian di halaman detail.
 
 1.2 Riwayat & koreksi (reverse) transaksi
 - [x] Timeline per plan dari `activity_logs` (100 aktivitas terbaru).
 - [x] Tombol koreksi transaksi terkonfirmasi untuk owner/bendahara; reversal memerlukan alasan dan transaksi asal tetap immutable.
 - [x] RPC reversal mengunci transaksi asal dan mencegah reversal ganda.
-- Baris koreksi tampil pada daftar transaksi tetapi tidak dapat dikoreksi ulang; aksi koreksi hanya tersedia selama plan belum selesai/dibatalkan.
+- [x] Baris koreksi tampil sebagai nominal negatif, tidak dapat dikoreksi ulang; aksi koreksi hanya tersedia selama plan belum selesai/dibatalkan.
 - Catatan: deploy migration `20261130000001_roadmap_fase1.sql` ke Supabase sebelum UI kode gabung/koreksi digunakan.
 
 1.3 Transfer kepemilikan plan — SUDAH SELESAI (menu + konfirmasi + RPC `transfer_ownership`).
 
 1.4 Tambah anggota via kode 8 digit (SELESAI)
 - [x] Jalur join 8 digit, kode unik dan berlaku 7 hari; owner/bendahara dapat membuat/rotasi kode dari detail plan.
-- [x] Input kode di halaman Plan; validasi salah/kedaluwarsa, plan tertutup/penuh, dan redirect ke plan setelah join.
+- [x] Input kode tersedia dari dashboard mobile dan desktop; validasi salah/kedaluwarsa, plan tertutup/penuh, dan redirect ke plan setelah join.
 - Catatan: deploy migration `20261130000001_roadmap_fase1.sql` sebelum memakai kode gabung.
 
 Opsional / tunda:
-- 1.4b Grup (schema + RPC siap, belum ada UI) — prioritas menengah; naikkan bila target pengguna kelompok/org.
+- [x] 1.4b Grup — UI GRP-01–05: overview, plan terkait grup dengan progres/filter, aktivitas terfilter, profil/role anggota, undangan, edit foto/detail, keluar/keluarkan, dan arsip.
+- [x] Membuat plan dari grup tanpa otomatis menambahkan anggota grup sebagai anggota plan.
+- [ ] GRP-06 Mengundang semua anggota grup ke plan baru dengan konfirmasi (ditunda ke Fase 2).
+- Catatan: deploy migration `20261202000001_phase1_plan_editing.sql`, `20261202000002_phase1_group_management.sql`, `20261202000003_group_feature_core.sql`, dan `20261202000004_group_member_rpc_only.sql` untuk edit plan, foto, ringkasan/aktivitas grup, dan pengelolaan role.
 
 ## Fase 2 — Laporan & akuntabilitas (nilai tertinggi untuk pembeda)
 
@@ -84,12 +87,11 @@ Opsional / tunda:
 
 ## Prioritas pengerjaan (value ÷ effort)
 
-1. Fase 1.1 Edit plan + target/split custom-persen (gap UI paling terlihat).
-2. Fase 3.2 Catatan/kategori pengeluaran (prasyarat laporan; backend sudah menerima catatan dan kategori).
-3. Fase 2.1 Laporan per plan (nilai tertinggi untuk beda dari catatan manual).
-4. Fase 3.1 Setoran cepat isi sisa target (kecil, langsung terasa tiap setoran).
-5. Fase 2.3 + 3.5 Ringkasan lintas plan & kewajiban pribadi (cepat, sering dipakai).
-6. Fase 3.3 Filter/pencarian transaksi (makin penting seiring data bertambah).
-7. Fase 3.4 Salin ringkasan tagihan (tanpa backend, dampak besar).
-8. Fase 2.2 Export CSV — gabungkan dengan laporan.
-9. Fase 3.6, 3.7, Grup (opsional).
+1. Fase 3.2 Catatan/kategori pengeluaran (prasyarat laporan; backend sudah menerima catatan dan kategori).
+2. Fase 2.1 Laporan per plan (nilai tertinggi untuk beda dari catatan manual).
+3. Fase 3.1 Setoran cepat isi sisa target (kecil, langsung terasa tiap setoran).
+4. Fase 2.3 + 3.5 Ringkasan lintas plan & kewajiban pribadi (cepat, sering dipakai).
+5. Fase 3.3 Filter/pencarian transaksi (makin penting seiring data bertambah).
+6. Fase 3.4 Salin ringkasan tagihan (tanpa backend, dampak besar).
+7. Fase 2.2 Export CSV — gabungkan dengan laporan.
+8. Fase 3.6, 3.7, dan GRP-06.

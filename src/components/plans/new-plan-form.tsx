@@ -15,7 +15,7 @@ import { newIdempotencyKey } from "@/lib/utils";
 const initial: ActionState = { error: null };
 interface Row { name: string; amount: string }
 
-export function NewPlanForm() {
+export function NewPlanForm({ groupId, groupName }: { groupId?: string; groupName?: string }) {
   const [state, action] = useFormState(createCustomPlanAction, initial);
   const [idempotencyKey] = useState(() => newIdempotencyKey());
   const [rows, setRows] = useState<Row[]>([
@@ -43,9 +43,18 @@ export function NewPlanForm() {
     <form action={action} className="flex flex-col gap-6">
       <input type="hidden" name="idempotency_key" value={idempotencyKey} />
       <input type="hidden" name="items" value={itemsJson} />
+      {groupId ? <input type="hidden" name="group_id" value={groupId} /> : null}
 
       <Card>
-        <CardHeader><CardTitle>Informasi plan</CardTitle></CardHeader>
+        <CardHeader>
+          <CardTitle>Informasi plan</CardTitle>
+          {groupName ? (
+            <p className="text-sm text-ink-soft">
+              Plan ini terhubung ke grup <span className="font-medium text-ink">{groupName}</span>.
+              Anggota grup tidak otomatis menjadi anggota plan.
+            </p>
+          ) : null}
+        </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="name">Nama plan</Label>

@@ -1,9 +1,6 @@
-import Link from "next/link";
-import { FolderKanban, Plus } from "lucide-react";
+import { FolderKanban } from "lucide-react";
 import { PlanCard } from "@/components/plan-card";
 import { EmptyState } from "@/components/empty-state";
-import { JoinViaCodeButton } from "@/components/plans/join-via-code-button";
-import { Button } from "@/components/ui/button";
 import { Amount } from "@/components/money";
 import { OnboardingChecklist } from "@/components/onboarding-checklist";
 import { RealtimeRefresh } from "@/components/realtime-refresh";
@@ -21,14 +18,10 @@ export default async function DashboardPage() {
   return (
     <div className="flex flex-col gap-8">
       <RealtimeRefresh spec={DASHBOARD_REALTIME} />
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div>
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-ink">Dashboard</h1>
           <p className="text-sm text-ink-soft">Ringkasan kegiatan bersama kamu.</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <JoinViaCodeButton />
-          <Button asChild><Link href="/plans/new"><Plus /> Buat Plan</Link></Button>
         </div>
       </div>
 
@@ -50,7 +43,6 @@ export default async function DashboardPage() {
             icon={FolderKanban}
             title="Belum ada plan"
             description="Buat plan pertama untuk mulai merencanakan kegiatan bersama."
-            action={<Button asChild><Link href="/plans/new"><Plus /> Buat Plan</Link></Button>}
           />
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

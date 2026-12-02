@@ -8,11 +8,12 @@ import { Label } from "@/components/ui/label";
 const initial: AuthState = { error: null };
 const OTP_LENGTH = Number(process.env.NEXT_PUBLIC_OTP_LENGTH ?? 6);
 
-export function VerifyForm({ email }: { email: string }) {
+export function VerifyForm({ email, next }: { email: string; next: string }) {
   const [state, action] = useFormState(verifyAction, initial);
   return (
     <form action={action} className="flex flex-col gap-4">
       <input type="hidden" name="email" value={email} />
+      <input type="hidden" name="next" value={next} />
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="token">Kode OTP</Label>
         <Input
