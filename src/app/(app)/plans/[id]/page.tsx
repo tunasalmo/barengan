@@ -3,6 +3,7 @@ import { ArrowRight, Wallet } from "lucide-react";
 import { ContributionDialog } from "@/components/plans/contribution-dialog";
 import { ExpenseDialog } from "@/components/plans/expense-dialog";
 import { InviteButton } from "@/components/plans/invite-button";
+import { JoinCodeButton } from "@/components/plans/join-code-button";
 import { MemberActions } from "@/components/plans/member-actions";
 import { ConfirmSettlementButtons } from "@/components/plans/confirm-settlement";
 import { LeavePlanButton } from "@/components/plans/leave-plan";
@@ -10,6 +11,7 @@ import { SettlementDialog } from "@/components/plans/settlement-dialog";
 import { StatusControl } from "@/components/plans/status-control";
 import { VerifyButtons } from "@/components/plans/verify-buttons";
 import { ProofButton } from "@/components/plans/proof-button";
+import { ReverseTransactionButton } from "@/components/plans/reverse-transaction-button";
 import { RealtimeRefresh } from "@/components/realtime-refresh";
 import { planRealtimeSpec } from "@/lib/realtime";
 import { Amount } from "@/components/money";
@@ -19,7 +21,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
-  computeBalances, getCurrentProfile, getPlan, getBudgets, getContributions,
+  computeBalances, getActivityLogs, getCurrentProfile, getPlan, getBudgets, getContributions,
   getExpenses, getMembers, getSettlements, suggestSettlements,
 } from "@/lib/data";
 import { balanceLabel } from "@/lib/domain/money";
@@ -30,7 +32,7 @@ export default async function PlanDetailPage({ params }: { params: { id: string 
   const plan = await getPlan(params.id);
   if (!plan) notFound();
 
-  const [profile, membersRaw, budgets, contributions, expenses, settlements, balances, suggestionsResult] =
+  const [profile, membersRaw, budgets, contributions, expenses, settlements, balances, suggestionsResult, activityLogs] =
     await Promise.all([
       getCurrentProfile(),
       getMembers(params.id),
@@ -40,6 +42,7 @@ export default async function PlanDetailPage({ params }: { params: { id: string 
       getSettlements(params.id),
       computeBalances(params.id),
       suggestSettlements(params.id),
+      getActivityLogs(params.id),
     ]);
 
   const members = membersRaw as PlanMember[];
@@ -50,6 +53,7 @@ export default async function PlanDetailPage({ params }: { params: { id: string 
   const myMember = active.find((m) => m.user_id === profile?.id);
   const isOwner = myMember?.role === "owner";
   const isManager = isOwner || myMember?.role === "treasurer";
+  const canCorrectTransactions = isManager && plan.status !== "completed" && plan.status !== "cancelled";
   const nameOf = (memberId: string) => members.find((m) => m.id === memberId)?.profile?.full_name ?? "Anggota";
   const fundHolder = members.find((m) => m.user_id === plan.fund_holder_id);
   const targetOf = (memberId: string) => members.find((m) => m.id === memberId)?.target_amount ?? 0;
@@ -57,6 +61,32 @@ export default async function PlanDetailPage({ params }: { params: { id: string 
     contributions
       .filter((c) => c.member_id === memberId && c.status === "paid")
       .reduce((a, c) => a + (c.reverses_id ? -c.amount : c.amount), 0);
+  const activityLabel = (action: string) => ({
+    plan_created: "Plan dibuat",
+    contribution_recorded: "Setoran dicatat",
+    contribution_verified: "Setoran dikonfirmasi",
+    contribution_rejected: "Setoran ditolak",
+    expense_recorded: "Pengeluaran dicatat",
+    settlement_recorded: "Transfer dicatat",
+    settlement_confirmed: "Transfer dikonfirmasi",
+    settlement_rejected: "Transfer ditolak",
+    contribution_reversed: "Setoran dikoreksi",
+    expense_reversed: "Pengeluaran dikoreksi",
+    settlement_reversed: "Transfer dikoreksi",
+    status_changed: "Status plan diubah",
+    budget_updated: "Budget diperbarui",
+    targets_updated: "Target anggota diperbarui",
+    ownership_transferred: "Kepemilikan dipindahkan",
+    member_joined: "Anggota bergabung",
+    member_left: "Anggota keluar",
+    member_removed: "Anggota dikeluarkan",
+    join_code_rotated: "Kode gabung diperbarui",
+  } as Record<string, string>)[action] ?? action.replaceAll("_", " ");
+  const actorName = (actorId: string | null) =>
+    members.find((member) => member.user_id === actorId)?.profile?.full_name ?? "Anggota";
+  const reversibleContributions = new Set(contributions.flatMap((row) => row.reverses_id ? [row.reverses_id] : []));
+  const reversibleExpenses = new Set(expenses.flatMap((row) => row.reverses_id ? [row.reverses_id] : []));
+  const reversibleSettlements = new Set(settlements.flatMap((row) => row.reverses_id ? [row.reverses_id] : []));
 
   return (
     <div className="flex flex-col gap-6">
@@ -76,6 +106,7 @@ export default async function PlanDetailPage({ params }: { params: { id: string 
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {isManager ? <InviteButton planId={plan.id} /> : null}
+            {canCorrectTransactions ? <JoinCodeButton planId={plan.id} /> : null}
             {isOwner ? <StatusControl planId={plan.id} status={plan.status} /> : null}
           </div>
         </div>
@@ -172,7 +203,7 @@ export default async function PlanDetailPage({ params }: { params: { id: string 
                 </p>
               ) : null}
               {suggestions.length === 0 ? (
-                <p className="text-sm text-ink-soft">Semua anggota sudah lunas. Tidak ada transfer yang diperlukan.</p>
+                <p className="text-sm text-ink-soft">Tidak ada transfer yang diperlukan berdasarkan transaksi terkonfirmasi saat ini.</p>
               ) : (
                 <ul className="flex flex-col gap-2">
                   {suggestions.map((s, i) => (
@@ -238,6 +269,10 @@ export default async function PlanDetailPage({ params }: { params: { id: string 
                         {c.status === "pending" && c.member_id !== myMember?.id && isManager ? (
                           <VerifyButtons contributionId={c.id} />
                         ) : null}
+                        {canCorrectTransactions && c.status === "paid" && !c.reverses_id &&
+                        !reversibleContributions.has(c.id) ? (
+                          <ReverseTransactionButton planId={plan.id} kind="contribution" transactionId={c.id} />
+                        ) : null}
                         {c.proof_path ? <ProofButton path={c.proof_path} /> : null}
                       </div>
                     </li>
@@ -268,7 +303,11 @@ export default async function PlanDetailPage({ params }: { params: { id: string 
                         </p>
                       </div>
                     <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:gap-3">
-                      <Amount value={e.amount} className="font-semibold tabular-nums text-ink" />
+                        <Amount value={e.amount} className="font-semibold tabular-nums text-ink" />
+                        {canCorrectTransactions && !e.reverses_id &&
+                        !reversibleExpenses.has(e.id) ? (
+                          <ReverseTransactionButton planId={plan.id} kind="expense" transactionId={e.id} />
+                        ) : null}
                         {e.receipt_path ? <ProofButton path={e.receipt_path} label="Struk" /> : null}
                       </div>
                     </li>
@@ -360,6 +399,10 @@ export default async function PlanDetailPage({ params }: { params: { id: string 
                     (isManager || members.find((m) => m.id === s.to_member_id)?.user_id === profile?.id) ? (
                       <ConfirmSettlementButtons settlementId={s.id} />
                     ) : null}
+                    {canCorrectTransactions && s.status === "paid" && !s.reverses_id &&
+                    !reversibleSettlements.has(s.id) ? (
+                      <ReverseTransactionButton planId={plan.id} kind="settlement" transactionId={s.id} />
+                    ) : null}
                     {s.proof_path ? <ProofButton path={s.proof_path} /> : null}
                   </div>
                 </li>
@@ -368,6 +411,32 @@ export default async function PlanDetailPage({ params }: { params: { id: string 
           </CardContent>
         </Card>
       ) : null}
+
+      <Card>
+        <CardHeader><CardTitle>Riwayat aktivitas</CardTitle></CardHeader>
+        <CardContent>
+          {activityLogs.length === 0 ? (
+            <p className="text-sm text-ink-soft">Belum ada aktivitas tercatat.</p>
+          ) : (
+            <ol className="flex flex-col divide-y divide-line">
+              {activityLogs.map((entry) => (
+                <li key={entry.id} className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <p className="text-sm font-medium text-ink">{activityLabel(entry.action)}</p>
+                    <p className="text-xs text-ink-soft">{actorName(entry.actor_id)}</p>
+                  </div>
+                  <time dateTime={entry.created_at} className="text-xs text-ink-soft">
+                    {new Intl.DateTimeFormat("id-ID", {
+                      dateStyle: "medium",
+                      timeStyle: "short",
+                    }).format(new Date(entry.created_at))}
+                  </time>
+                </li>
+              ))}
+            </ol>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }

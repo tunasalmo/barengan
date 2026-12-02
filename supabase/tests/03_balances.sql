@@ -157,5 +157,22 @@ select throws_matching($$ insert into public.expenses (plan_id, name, amount, pa
   'SPLIT_SUM_MISMATCH', 'pengeluaran tanpa tanggungan ditolak (Σ ≠ nominal)');
 set constraints all deferred;
 
+-- Reversal harus atomik dan tidak boleh diterapkan dua kali ke transaksi yang sama.
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated"}';
+select lives_ok($$ select public.reverse_transaction(
+  'aaaaaaaa-0000-0000-0000-000000000001', 'contribution',
+  (select id from public.contributions where plan_id='aaaaaaaa-0000-0000-0000-000000000001' and member_id=(
+    select id from public.plan_members where plan_id='aaaaaaaa-0000-0000-0000-000000000001' and user_id='11111111-1111-1111-1111-111111111111'
+  ) and reverses_id is null limit 1), 'Koreksi tes') $$,
+  'reversal kontribusi terkonfirmasi berhasil');
+select throws_matching($$ select public.reverse_transaction(
+  'aaaaaaaa-0000-0000-0000-000000000001', 'contribution',
+  (select id from public.contributions where plan_id='aaaaaaaa-0000-0000-0000-000000000001' and member_id=(
+    select id from public.plan_members where plan_id='aaaaaaaa-0000-0000-0000-000000000001' and user_id='11111111-1111-1111-1111-111111111111'
+  ) and reverses_id is null limit 1), 'Koreksi ganda') $$,
+  'ALREADY_REVERSED', 'transaksi yang sama tidak dapat dibalik dua kali');
+reset role; reset request.jwt.claims;
+
 select * from finish();
 rollback;

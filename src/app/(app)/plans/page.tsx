@@ -2,6 +2,7 @@ import Link from "next/link";
 import { FolderKanban, Plus } from "lucide-react";
 import { PlanCard } from "@/components/plan-card";
 import { EmptyState } from "@/components/empty-state";
+import { JoinViaCodeButton } from "@/components/plans/join-via-code-button";
 import { Button } from "@/components/ui/button";
 import { listMyPlans } from "@/lib/data";
 
@@ -13,7 +14,10 @@ export default async function PlansPage() {
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold tracking-tight text-ink">Plan</h1>
-        <Button asChild><Link href="/plans/new"><Plus /> Buat Plan</Link></Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <JoinViaCodeButton />
+          <Button asChild><Link href="/plans/new"><Plus /> Buat Plan</Link></Button>
+        </div>
       </div>
       {rows.length === 0 ? (
         <EmptyState

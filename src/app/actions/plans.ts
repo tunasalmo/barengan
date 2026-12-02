@@ -28,6 +28,14 @@ function mapRpcError(message: string): string {
     return "Tidak bisa memverifikasi transaksi kamu sendiri.";
   if (m.includes("NOT_PENDING") || m.includes("ALREADY_PROCESSED")) return "Transaksi ini sudah diproses.";
   if (m.includes("REASON_REQUIRED")) return "Alasan wajib diisi.";
+  if (m.includes("ALREADY_REVERSED")) return "Transaksi ini sudah pernah dikoreksi.";
+  if (m.includes("ALREADY_REVERSAL")) return "Baris koreksi tidak dapat dikoreksi lagi.";
+  if (m.includes("NOT_CONFIRMED")) return "Hanya transaksi terkonfirmasi yang dapat dikoreksi.";
+  if (m.includes("TRANSACTION_NOT_FOUND")) return "Transaksi tidak ditemukan di plan ini.";
+  if (m.includes("PLAN_READ_ONLY")) return "Plan sudah selesai/dibatalkan; transaksi tidak dapat dikoreksi.";
+  if (m.includes("JOIN_CODE_INVALID")) return "Kode gabung salah atau kedaluwarsa.";
+  if (m.includes("PLAN_CLOSED")) return "Plan sudah selesai atau dibatalkan.";
+  if (m.includes("PLAN_FULL")) return "Plan sudah mencapai batas anggota.";
   if (m.includes("FUND_DISPOSITION_REQUIRED")) return "Tetapkan penyelesaian sisa dana kas sebelum menyelesaikan plan.";
   if (m.includes("PLAN_NOT_ACTIVE")) return "Pengeluaran hanya bisa dicatat saat plan berjalan.";
   if (m.includes("NO_CASH_FUND")) return "Plan ini tidak memakai kas bersama.";
@@ -151,6 +159,29 @@ export async function recordExpenseAction(_prev: ActionState, fd: FormData): Pro
   return { ok: true, error: null };
 }
 
+export async function reverseTransactionAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const planId = String(fd.get("plan_id") ?? "");
+  const kind = String(fd.get("kind") ?? "");
+  const transactionId = String(fd.get("transaction_id") ?? "");
+  const reason = String(fd.get("reason") ?? "").trim();
+  if (!z.string().uuid().safeParse(planId).success || !z.string().uuid().safeParse(transactionId).success) {
+    return { error: "Transaksi tidak valid." };
+  }
+  if (!z.enum(["contribution", "expense", "settlement"]).safeParse(kind).success) {
+    return { error: "Jenis transaksi tidak valid." };
+  }
+  if (!reason || reason.length > 500) return { error: "Alasan wajib diisi (maksimal 500 karakter)." };
+  const supabase = createClient();
+  const { error } = await supabase.rpc("reverse_transaction", {
+    p_plan_id: planId,
+    p_kind: kind,
+    p_id: transactionId,
+    p_reason: reason,
+  });
+  if (error) return { error: mapRpcError(error.message) };
+  return { ok: true, error: null };
+}
+
 export async function recordSettlementAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
   const amount = parseRupiah(String(fd.get("amount") ?? ""));
   if (amount === null || amount <= 0) return { error: "Nominal harus angka bulat positif." };
@@ -178,6 +209,36 @@ export async function confirmSettlementAction(_prev: ActionState, fd: FormData):
   });
   if (error) return { error: mapRpcError(error.message) };
   return { ok: true, error: null };
+}
+
+export interface JoinCodeState {
+  error: string | null;
+  code?: string;
+  expiresAt?: string;
+  planId?: string;
+  planName?: string;
+}
+
+export async function joinViaCodeAction(_prev: JoinCodeState, fd: FormData): Promise<JoinCodeState> {
+  const code = String(fd.get("code") ?? "").trim();
+  if (!/^\d{8}$/.test(code)) return { error: "Masukkan kode gabung 8 digit." };
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("join_via_code", { p_code: code });
+  if (error) return { error: mapRpcError(error.message) };
+  const result = data as { id?: string; name?: string } | null;
+  if (!result?.id) return { error: "Gagal bergabung ke plan." };
+  return { error: null, planId: result.id, planName: result.name };
+}
+
+export async function rotateJoinCodeAction(_prev: JoinCodeState, fd: FormData): Promise<JoinCodeState> {
+  const planId = String(fd.get("plan_id") ?? "");
+  if (!z.string().uuid().safeParse(planId).success) return { error: "Plan tidak valid." };
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("rotate_join_code", { p_plan_id: planId });
+  if (error) return { error: mapRpcError(error.message) };
+  const result = data as { code?: string; expires_at?: string } | null;
+  if (!result?.code || !result.expires_at) return { error: "Gagal membuat kode gabung." };
+  return { error: null, code: result.code, expiresAt: result.expires_at };
 }
 
 export interface InviteState {

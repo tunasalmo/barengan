@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { avatarPublicUrl } from "@/lib/avatar";
 import type {
   BalancesResult,
+  ActivityLog,
   Contribution,
   Expense,
   Plan,
@@ -123,6 +124,17 @@ export async function getSettlements(planId: string): Promise<Settlement[]> {
     .eq("plan_id", planId)
     .order("created_at", { ascending: false });
   return (data ?? []) as Settlement[];
+}
+
+export async function getActivityLogs(planId: string): Promise<ActivityLog[]> {
+  const supabase = createClient();
+  const { data, error } = await supabase
+    .from("activity_logs")
+    .select("*")
+    .eq("plan_id", planId)
+    .order("created_at", { ascending: false })
+    .limit(100);
+  return error ? [] : ((data ?? []) as ActivityLog[]);
 }
 
 export async function computeBalances(planId: string): Promise<BalancesResult | null> {

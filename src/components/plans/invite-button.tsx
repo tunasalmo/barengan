@@ -1,6 +1,7 @@
 "use client";
 import { Check, Copy, Link2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useFormState } from "react-dom";
 import { createInvitationAction, type InviteState } from "@/app/actions/plans";
 import { SubmitButton } from "@/components/auth/submit-button";
@@ -12,9 +13,18 @@ import { Label } from "@/components/ui/label";
 const initial: InviteState = { error: null };
 
 export function InviteButton({ planId }: { planId: string }) {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [state, action] = useFormState(createInvitationAction, initial);
   const [copied, setCopied] = useState(false);
+  const initialRefreshDone = useRef(false);
+
+  useEffect(() => {
+    if (state.token && !initialRefreshDone.current) {
+      initialRefreshDone.current = true;
+      router.refresh();
+    }
+  }, [state.token, router]);
 
   const link =
     state.token && typeof window !== "undefined"

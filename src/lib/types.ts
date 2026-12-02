@@ -98,6 +98,18 @@ export interface Contribution {
   created_at: string;
 }
 
+export interface ActivityLog {
+  id: string;
+  plan_id: string | null;
+  actor_id: string | null;
+  action: string;
+  entity_type: string | null;
+  entity_id: string | null;
+  old_values: Record<string, unknown> | null;
+  new_values: Record<string, unknown> | null;
+  created_at: string;
+}
+
 export interface Expense {
   id: string;
   plan_id: string;

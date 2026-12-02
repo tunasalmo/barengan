@@ -27,19 +27,18 @@ Belum / opsional:
 - UI: tombol "Edit" di halaman detail plan + dialog.
 
 1.2 Riwayat & koreksi (reverse) transaksi
-- Timeline per plan dari `activity_logs`.
-- Tombol "Batalkan/Koreksi" untuk transaksi terkonfirmasi yang salah → pakai `reverses_id` + `protect_confirmed_rows`.
-- Butuh: 1–2 RPC reversal baru (backend kecil) + UI timeline + tombol.
+- [x] Timeline per plan dari `activity_logs` (100 aktivitas terbaru).
+- [x] Tombol koreksi transaksi terkonfirmasi untuk owner/bendahara; reversal memerlukan alasan dan transaksi asal tetap immutable.
+- [x] RPC reversal mengunci transaksi asal dan mencegah reversal ganda.
+- Baris koreksi tampil pada daftar transaksi tetapi tidak dapat dikoreksi ulang; aksi koreksi hanya tersedia selama plan belum selesai/dibatalkan.
+- Catatan: deploy migration `20261130000001_roadmap_fase1.sql` ke Supabase sebelum UI kode gabung/koreksi digunakan.
 
 1.3 Transfer kepemilikan plan — SUDAH SELESAI (menu + konfirmasi + RPC `transfer_ownership`).
 
-1.4 Tambah anggota via kode 8 digit (BARU, direkomendasikan dikerjakan)
-- Jalur masuk alternatif selain tautan undangan panjang: kode numerik 8 digit.
-- Migrasi: kolom `short_code` (8 digit, unik per plan) + index.
-- RPC baru: `generate_join_code(plan_id)` (owner/bendahara membuat/rotasi kode) dan `join_via_code(code)` (validasi + menjadi anggota), mengikuti pola `join_via_invitation`.
-- Aturan: kode unik, ada masa berlaku, `used_count`, satu pengguna tak bisa join dua kali.
-- UI: tombol "Salin kode undangan" di detail plan (owner); halaman/input join isi 8 digit; pesan salah/kadaluwarsa.
-- Independen → bisa dikerjakan kapan pun.
+1.4 Tambah anggota via kode 8 digit (SELESAI)
+- [x] Jalur join 8 digit, kode unik dan berlaku 7 hari; owner/bendahara dapat membuat/rotasi kode dari detail plan.
+- [x] Input kode di halaman Plan; validasi salah/kedaluwarsa, plan tertutup/penuh, dan redirect ke plan setelah join.
+- Catatan: deploy migration `20261130000001_roadmap_fase1.sql` sebelum memakai kode gabung.
 
 Opsional / tunda:
 - 1.4b Grup (schema + RPC siap, belum ada UI) — prioritas menengah; naikkan bila target pengguna kelompok/org.
@@ -87,14 +86,13 @@ Opsional / tunda:
 
 ## Prioritas pengerjaan (value ÷ effort)
 
-1. Fase 1.2 Riwayat + reversal (menutup janji audit; DB siap, kecil backend).
-2. Fase 1.4 Join kode 8 digit (kecil, tinggi dampak onboarding).
-3. Fase 1.1 Edit plan + target/split custom-persen (gap UI paling terlihat).
-4. Fase 3.2 Catatan/kategori pengeluaran (prasyarat laporan; kolom sudah ada).
-5. Fase 2.1 Laporan per plan (nilai tertinggi untuk beda dari catatan manual).
-6. Fase 3.1 Setoran cepat isi sisa target (kecil, langsung terasa tiap setoran).
-7. Fase 2.3 + 3.5 Ringkasan lintas plan & kewajiban pribadi (cepat, sering dipakai).
-8. Fase 3.3 Filter/pencarian transaksi (makin penting seiring data bertambah).
-9. Fase 3.4 Salin ringkasan tagihan (tanpa backend, dampak besar).
-10. Fase 2.2 Export CSV — gabungkan dengan laporan.
-11. Fase 3.6, 3.7, Grup (opsional), onboarding akun baru (sisa fase 0).
+1. Fase 1.4 UI join kode 8 digit (backend sudah ada; menutup onboarding alternatif).
+2. Fase 1.1 Edit plan + target/split custom-persen (gap UI paling terlihat).
+3. Fase 3.2 Catatan/kategori pengeluaran (prasyarat laporan; backend sudah menerima catatan dan kategori).
+4. Fase 2.1 Laporan per plan (nilai tertinggi untuk beda dari catatan manual).
+5. Fase 3.1 Setoran cepat isi sisa target (kecil, langsung terasa tiap setoran).
+6. Fase 2.3 + 3.5 Ringkasan lintas plan & kewajiban pribadi (cepat, sering dipakai).
+7. Fase 3.3 Filter/pencarian transaksi (makin penting seiring data bertambah).
+8. Fase 3.4 Salin ringkasan tagihan (tanpa backend, dampak besar).
+9. Fase 2.2 Export CSV — gabungkan dengan laporan.
+10. Fase 3.6, 3.7, Grup (opsional), onboarding akun baru (sisa fase 0).
