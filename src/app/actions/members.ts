@@ -1,5 +1,7 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
 export interface MemberState {
@@ -52,5 +54,9 @@ export async function memberOperationAction(_prev: MemberState, fd: FormData): P
       return { error: "Operasi tidak dikenal." };
   }
   if (error) return { error: mapError(error.message) };
+  if (op === "leave") {
+    revalidatePath("/plans");
+    redirect("/plans");
+  }
   return { ok: true, error: null };
 }
