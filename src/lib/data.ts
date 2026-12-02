@@ -137,6 +137,55 @@ export async function getActivityLogs(planId: string): Promise<ActivityLog[]> {
   return error ? [] : ((data ?? []) as ActivityLog[]);
 }
 
+export interface OnboardingState {
+  hasPlan: boolean;
+  hasInvited: boolean;
+  hasContribution: boolean;
+  /** Plan pertama (terbaru) untuk tautan langkah undang/setoran. */
+  planId: string | null;
+}
+
+/**
+ * Progres alur awal pengguna: buat plan → undang anggota → setoran pertama.
+ * Sumbernya keanggotaan aktif pengguna sendiri; dipakai kartu onboarding.
+ */
+export async function getOnboardingState(): Promise<OnboardingState> {
+  const empty: OnboardingState = { hasPlan: false, hasInvited: false, hasContribution: false, planId: null };
+  const supabase = createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return empty;
+
+  const { data: mine } = await supabase
+    .from("plan_members")
+    .select("plan_id, joined_at")
+    .eq("user_id", user.id)
+    .eq("status", "active")
+    .order("joined_at", { ascending: false });
+  const planIds = (mine ?? []).map((row) => row.plan_id as string);
+  if (planIds.length === 0) return empty;
+
+  const [{ data: memberRows }, { data: contributionRows }] = await Promise.all([
+    supabase.from("plan_members").select("plan_id").in("plan_id", planIds).eq("status", "active"),
+    supabase.from("contributions").select("plan_id").in("plan_id", planIds).limit(1),
+  ]);
+
+  const activeCount = new Map<string, number>();
+  for (const row of memberRows ?? []) {
+    const id = row.plan_id as string;
+    activeCount.set(id, (activeCount.get(id) ?? 0) + 1);
+  }
+  const invitedPlanId = planIds.find((id) => (activeCount.get(id) ?? 0) > 1) ?? null;
+
+  return {
+    hasPlan: true,
+    hasInvited: invitedPlanId !== null,
+    hasContribution: (contributionRows ?? []).length > 0,
+    planId: invitedPlanId ?? planIds[0],
+  };
+}
+
 export async function computeBalances(planId: string): Promise<BalancesResult | null> {
   const supabase = createClient();
   const { data, error } = await supabase.rpc("compute_balances", { p_plan_id: planId });
