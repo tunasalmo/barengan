@@ -10,8 +10,17 @@ export interface MiscState {
 
 export async function markAllNotificationsReadAction(): Promise<MiscState> {
   const supabase = createClient();
-  const { error } = await supabase.rpc("mark_all_notifications_read");
+  const { data: userData, error: userError } = await supabase.auth.getUser();
+  if (userError || !userData.user) return { error: "Sesi berakhir. Masuk kembali." };
+
+  const { error } = await supabase
+    .from("notifications")
+    .update({ read_at: new Date().toISOString() })
+    .eq("user_id", userData.user.id)
+    .is("read_at", null);
   if (error) return { error: "Gagal menandai notifikasi." };
+  revalidatePath("/notifications");
+  revalidatePath("/", "layout");
   return { ok: true, error: null };
 }
 
