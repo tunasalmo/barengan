@@ -152,7 +152,7 @@ export function UnreadBell({ userId, initialCount }: { userId: string; initialCo
           ) : preview.length === 0 ? (
             <p className="px-4 py-5 text-sm text-ink-soft">Belum ada notifikasi.</p>
           ) : (
-            <ul className="max-h-80 divide-y divide-line overflow-y-auto">
+            <ul className="max-h-80 divide-y divide-line overflow-y-auto overscroll-auto">
               {preview.map((item) => (
                 <li key={item.id}>
                   <Link

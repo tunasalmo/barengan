@@ -447,7 +447,7 @@ export default async function PlanDetailPage({ params }: { params: { id: string 
             <ol
               aria-label="Daftar riwayat aktivitas"
               tabIndex={0}
-              className="max-h-[22.5rem] overflow-y-auto overscroll-contain pr-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+              className="max-h-[22.5rem] overflow-y-auto overscroll-auto pr-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
             >
               {activityLogs.map((entry) => (
                 <li key={entry.id} className="flex h-[4.5rem] shrink-0 flex-col justify-center gap-1 border-b border-line py-1.5 last:border-0 sm:flex-row sm:items-center sm:justify-between">

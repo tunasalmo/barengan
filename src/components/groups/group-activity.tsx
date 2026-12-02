@@ -68,7 +68,7 @@ export function GroupActivity({
           {filteredActivity.length === 0 ? (
             <p className="px-5 py-8 text-center text-sm text-ink-soft">Belum ada aktivitas pada kategori ini.</p>
           ) : (
-            <ol className="max-h-[22.5rem] overflow-y-auto overscroll-contain px-5">
+            <ol className="max-h-[22.5rem] overflow-y-auto overscroll-auto px-5">
               {filteredActivity.map((item) => (
                 <li key={item.event_id} className="flex min-h-16 flex-col justify-center gap-1 border-b border-line py-2 last:border-0 sm:flex-row sm:items-center sm:justify-between">
                   <div>

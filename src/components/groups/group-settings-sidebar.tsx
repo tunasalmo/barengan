@@ -64,7 +64,7 @@ export function GroupSettingsSidebar({
           </Button>
         </DialogTrigger>
         <DialogContent className="left-auto right-0 top-0 h-dvh max-h-dvh w-full max-w-none translate-x-0 translate-y-0 gap-0 rounded-none border-y-0 border-r-0 p-0 sm:w-[26rem] sm:rounded-l-card">
-          <div className="flex flex-col gap-6 overflow-y-auto p-6 pt-14">
+          <div className="flex flex-col gap-6 overflow-y-auto overscroll-auto p-6 pt-14">
             <DialogHeader>
               <DialogTitle>Pengaturan grup</DialogTitle>
               <DialogDescription>Ubah informasi dan foto grup atau arsipkan grup ini.</DialogDescription>
