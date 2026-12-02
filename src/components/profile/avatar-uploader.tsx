@@ -113,7 +113,9 @@ export function AvatarUploader({ name, avatarUrl }: { name: string; avatarUrl: s
           )}
         >
           {busy ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <Camera className="size-5" aria-hidden />}
-          <span className="text-[10px] font-medium">{busy ? "Mengunggah…" : "Ubah foto"}</span>
+          <span className="text-[10px] font-medium">
+            {busy ? (removing ? "Menghapus…" : "Mengunggah…") : "Ubah foto"}
+          </span>
         </span>
       </button>
 
@@ -134,7 +136,8 @@ export function AvatarUploader({ name, avatarUrl }: { name: string; avatarUrl: s
           disabled={busy}
           className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-danger hover:bg-danger-soft disabled:opacity-50"
         >
-          <Trash2 className="size-3" aria-hidden /> Hapus foto
+          {removing ? <Loader2 className="size-3 animate-spin" aria-hidden /> : <Trash2 className="size-3" aria-hidden />}
+          {removing ? "Menghapus…" : "Hapus foto"}
         </button>
       ) : null}
 

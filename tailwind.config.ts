@@ -22,6 +22,14 @@ const config: Config = {
         pop: "0 8px 24px -8px rgb(23 32 51 / 0.16)",
       },
       maxWidth: { app: "72rem" },
+      keyframes: {
+        shimmer: {
+          "100%": { transform: "translateX(100%)" },
+        },
+      },
+      animation: {
+        shimmer: "shimmer 1.6s ease-in-out infinite",
+      },
     },
   },
   plugins: [],

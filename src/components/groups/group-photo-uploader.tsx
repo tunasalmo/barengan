@@ -28,7 +28,8 @@ export function GroupPhotoUploader({
   const [error, setError] = useState<string | null>(null);
   const [busy, startAction] = useTransition();
   const [busyConfirm, setBusyConfirm] = useState(false);
-  const isBusy = busy || busyConfirm;
+  const [removing, setRemoving] = useState(false);
+  const isBusy = busy || busyConfirm || removing;
 
   useEffect(
     () => () => objectUrls.current.forEach((url) => URL.revokeObjectURL(url)),
@@ -84,11 +85,13 @@ export function GroupPhotoUploader({
 
   function removePhoto() {
     setError(null);
+    setRemoving(true);
     const formData = new FormData();
     formData.set("group_id", groupId);
     formData.set("clear_photo", "true");
     startAction(async () => {
       const result = await updateGroupPhotoAction(initial, formData);
+      setRemoving(false);
       setError(result.error);
       router.refresh();
     });
@@ -114,7 +117,9 @@ export function GroupPhotoUploader({
           )}
         >
           {isBusy ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <Camera className="size-5" aria-hidden />}
-          <span className="text-[10px] font-medium">{isBusy ? "Mengunggah…" : "Ubah foto"}</span>
+          <span className="text-[10px] font-medium">
+            {isBusy ? (removing ? "Menghapus…" : "Mengunggah…") : "Ubah foto"}
+          </span>
         </span>
       </button>
       <input

@@ -81,9 +81,9 @@ export function ProfileForm({ profile, email }: { profile: Profile; email: strin
             <p className="text-xs text-ink-soft">Akhiri sesi di perangkat ini.</p>
           </div>
           <form action={logoutAction}>
-            <Button type="submit" variant="ghost" size="sm">
+            <SubmitButton variant="ghost" size="sm" className="w-auto" loadingText="Keluar…">
               <LogOut /> Keluar
-            </Button>
+            </SubmitButton>
           </form>
         </CardFooter>
       </Card>

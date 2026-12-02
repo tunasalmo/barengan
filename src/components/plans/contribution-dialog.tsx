@@ -90,7 +90,13 @@ export function ContributionDialog({
           </div>
           {uploadError ? <p className="text-sm text-danger">{uploadError}</p> : null}
           {state.error ? <p className="text-sm text-danger">{state.error}</p> : null}
-          <SubmitButton disabled={parseRupiah(amount) === null || uploading || pending}>{uploading ? "Mengunggah…" : "Simpan setoran"}</SubmitButton>
+          <SubmitButton
+            disabled={parseRupiah(amount) === null}
+            loading={uploading || pending}
+            loadingText={uploading ? "Mengunggah…" : "Menyimpan…"}
+          >
+            Simpan setoran
+          </SubmitButton>
           <p className="text-xs text-ink-soft">Setoran masuk sebagai pending dan perlu diverifikasi anggota lain.</p>
         </form>
       </DialogContent>

@@ -102,7 +102,13 @@ export function SettlementDialog({
           </div>
           {uploadError ? <p className="text-sm text-danger">{uploadError}</p> : null}
           {state.error ? <p className="text-sm text-danger">{state.error}</p> : null}
-          <SubmitButton disabled={parseRupiah(amount) === null || uploading || pending}>{uploading ? "Mengunggah…" : "Simpan transfer"}</SubmitButton>
+          <SubmitButton
+            disabled={parseRupiah(amount) === null}
+            loading={uploading || pending}
+            loadingText={uploading ? "Mengunggah…" : "Menyimpan…"}
+          >
+            Simpan transfer
+          </SubmitButton>
           <p className="text-xs text-ink-soft">Penerima perlu mengonfirmasi sebelum dihitung ke saldo.</p>
         </form>
       </DialogContent>

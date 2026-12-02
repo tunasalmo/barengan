@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
-import { Check } from "lucide-react";
+import { Check, Loader2 } from "lucide-react";
 import { markNotificationReadAction } from "@/app/actions/misc";
 import { cn, formatDate } from "@/lib/utils";
 import type { Notification } from "@/lib/types";
@@ -63,7 +63,8 @@ export function NotificationItem({ n }: { n: Notification }) {
           disabled={pending}
           className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-ink-soft hover:bg-background hover:text-ink disabled:opacity-50"
         >
-          <Check className="size-3" aria-hidden /> Tandai dibaca
+          {pending ? <Loader2 className="size-3 animate-spin" aria-hidden /> : <Check className="size-3" aria-hidden />}
+          {pending ? "Memproses…" : "Tandai dibaca"}
         </button>
       ) : null}
     </li>

@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useFormState } from "react-dom";
 import { verifyContributionAction, type ActionState } from "@/app/actions/plans";
-import { Button } from "@/components/ui/button";
+import { SubmitButton } from "@/components/auth/submit-button";
 import { Input } from "@/components/ui/input";
 
 const initial: ActionState = { error: null };
@@ -23,13 +23,13 @@ export function VerifyButtons({ contributionId }: { contributionId: string }) {
       <form action={approveAction}>
         <input type="hidden" name="contribution_id" value={contributionId} />
         <input type="hidden" name="approve" value="true" />
-        <Button type="submit" variant="soft" size="sm"><Check /> Verifikasi</Button>
+        <SubmitButton variant="soft" size="sm" className="w-auto" loadingText="Memverifikasi…"><Check /> Verifikasi</SubmitButton>
       </form>
       <form action={rejectAction} className="flex min-w-0 items-center gap-1">
         <input type="hidden" name="contribution_id" value={contributionId} />
         <input type="hidden" name="approve" value="false" />
         <Input name="reason" placeholder="Alasan tolak" required className="h-8 min-w-0 w-32 text-xs" />
-        <Button type="submit" variant="ghost" size="sm" className="shrink-0 text-danger"><X /> Tolak</Button>
+        <SubmitButton variant="ghost" size="sm" className="w-auto shrink-0 text-danger" loadingText="Menyimpan…"><X /> Tolak</SubmitButton>
       </form>
       {approveState.error || rejectState.error ? (
         <span className="text-xs text-danger">{approveState.error ?? rejectState.error}</span>

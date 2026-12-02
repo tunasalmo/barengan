@@ -5,7 +5,7 @@ import { useFormState } from "react-dom";
 import { useRouter } from "next/navigation";
 import { Check, X } from "lucide-react";
 import { confirmSettlementAction, type ActionState } from "@/app/actions/plans";
-import { Button } from "@/components/ui/button";
+import { SubmitButton } from "@/components/auth/submit-button";
 import { Input } from "@/components/ui/input";
 
 const initial: ActionState = { error: null };
@@ -24,13 +24,13 @@ export function ConfirmSettlementButtons({ settlementId }: { settlementId: strin
         <form action={action}>
           <input type="hidden" name="settlement_id" value={settlementId} />
           <input type="hidden" name="confirm" value="true" />
-          <Button type="submit" variant="soft" size="sm"><Check /> Konfirmasi</Button>
+          <SubmitButton variant="soft" size="sm" className="w-auto" loadingText="Mengonfirmasi…"><Check /> Konfirmasi</SubmitButton>
         </form>
         <form action={action} className="flex min-w-0 items-center gap-1">
           <input type="hidden" name="settlement_id" value={settlementId} />
           <input type="hidden" name="confirm" value="false" />
           <Input name="reason" placeholder="Alasan tolak" required className="h-8 min-w-0 w-32 text-xs" />
-          <Button type="submit" variant="ghost" size="sm" className="shrink-0 text-danger"><X /> Tolak</Button>
+          <SubmitButton variant="ghost" size="sm" className="w-auto shrink-0 text-danger" loadingText="Menyimpan…"><X /> Tolak</SubmitButton>
         </form>
       </div>
       {state.error ? <p className="text-xs text-danger">{state.error}</p> : null}

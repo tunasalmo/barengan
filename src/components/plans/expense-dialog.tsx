@@ -133,7 +133,13 @@ export function ExpenseDialog({ planId, members, usesFund }: { planId: string; m
 
           {uploadError ? <p className="text-sm text-danger">{uploadError}</p> : null}
           {state.error ? <p className="text-sm text-danger">{state.error}</p> : null}
-          <SubmitButton disabled={!valid || uploading || pending}>{uploading ? "Mengunggah…" : "Simpan pengeluaran"}</SubmitButton>
+          <SubmitButton
+            disabled={!valid}
+            loading={uploading || pending}
+            loadingText={uploading ? "Mengunggah…" : "Menyimpan…"}
+          >
+            Simpan pengeluaran
+          </SubmitButton>
         </form>
       </DialogContent>
     </Dialog>
