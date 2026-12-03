@@ -1,7 +1,7 @@
 "use client";
-import { useCallback, useEffect, useRef, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { useRefreshTransition } from "@/components/refresh-feedback";
 import type { RealtimeChannelSpec } from "@/lib/realtime";
 
 export type { RealtimeChannelSpec } from "@/lib/realtime";
@@ -15,8 +15,7 @@ export type { RealtimeChannelSpec } from "@/lib/realtime";
  * di `src/lib/realtime.ts` karena fungsi tersebut dipanggil dari server component.
  */
 export function RealtimeRefresh({ spec }: { spec: RealtimeChannelSpec[] }) {
-  const router = useRouter();
-  const [isRefreshing, startTransition] = useTransition();
+  const { isRefreshing, refresh } = useRefreshTransition();
   const specRef = useRef(spec);
   specRef.current = spec;
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -29,8 +28,8 @@ export function RealtimeRefresh({ spec }: { spec: RealtimeChannelSpec[] }) {
       return;
     }
     refreshPendingRef.current = true;
-    startTransition(() => router.refresh());
-  }, [router, startTransition]);
+    refresh(null);
+  }, [refresh]);
 
   useEffect(() => {
     refreshPendingRef.current = isRefreshing;

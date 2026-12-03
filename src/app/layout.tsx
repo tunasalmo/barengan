@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
+import { RefreshFeedbackProvider } from "@/components/refresh-feedback";
 import "./globals.css";
 
 const jakarta = localFont({
@@ -21,7 +22,9 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="id" className={jakarta.variable}>
-      <body className="min-h-screen">{children}</body>
+      <body className="min-h-screen">
+        <RefreshFeedbackProvider>{children}</RefreshFeedbackProvider>
+      </body>
     </html>
   );
 }

@@ -1,10 +1,10 @@
 "use client";
 import { ArrowRightLeft, Loader2 } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useFormState } from "react-dom";
 import { changePlanStatusAction, type ActionState } from "@/app/actions/plans";
 import { SubmitButton } from "@/components/auth/submit-button";
+import { useRefreshTransition } from "@/components/refresh-feedback";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -22,20 +22,19 @@ const NEXT: Record<PlanStatus, PlanStatus[]> = {
 };
 
 export function StatusControl({ planId, status }: { planId: string; status: PlanStatus }) {
-  const router = useRouter();
+  const { isRefreshing, refresh } = useRefreshTransition();
   const [state, action] = useFormState(changePlanStatusAction, initial);
   const formRef = useRef<HTMLFormElement>(null);
   const skipRef = useRef(false);
   const [toStatus, setToStatus] = useState<PlanStatus | null>(null);
   const [open, setOpen] = useState(false);
-  const [isRefreshing, startTransition] = useTransition();
 
   useEffect(() => {
     if (state.ok) {
       setOpen(false);
-      startTransition(() => router.refresh());
+      refresh();
     }
-  }, [state, router, startTransition]);
+  }, [state, refresh]);
 
   const options = NEXT[status];
 
