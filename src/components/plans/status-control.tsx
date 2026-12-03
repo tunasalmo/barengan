@@ -34,7 +34,7 @@ export function StatusControl({ planId, status }: { planId: string; status: Plan
       setOpen(false);
       router.refresh();
     }
-  }, [state.ok, router]);
+  }, [state, router]);
 
   const options = NEXT[status];
 
@@ -43,12 +43,10 @@ export function StatusControl({ planId, status }: { planId: string; status: Plan
       skipRef.current = false;
       return;
     }
-    e.preventDefault();
     const next = new FormData(e.currentTarget).get("status") as PlanStatus;
-    if (next === "cancelled" || next === "completed") setToStatus(next);
-    else {
-      skipRef.current = true;
-      formRef.current?.requestSubmit();
+    if (next === "cancelled" || next === "completed") {
+      e.preventDefault();
+      setToStatus(next);
     }
   }
 
