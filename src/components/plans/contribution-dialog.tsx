@@ -97,7 +97,9 @@ export function ContributionDialog({
           >
             Simpan setoran
           </SubmitButton>
-          <p className="text-xs text-ink-soft">Setoran masuk sebagai pending dan perlu diverifikasi anggota lain.</p>
+          <p className="text-xs text-ink-soft">
+            Satu orang lain perlu memverifikasi setoran. Jika dicatat anggota, owner/bendahara yang memverifikasi; jika dicatat owner, anggota aktif lain boleh memverifikasi.
+          </p>
         </form>
       </DialogContent>
     </Dialog>

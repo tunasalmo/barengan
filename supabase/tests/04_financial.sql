@@ -59,17 +59,30 @@ set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","r
 select throws_matching($$ select public.verify_contribution((select id from pg_temp._ids where k='c2'), true) $$,
   'SELF_VERIFY', 'pencatat tidak boleh memverifikasi setoran sendiri');
 reset role; reset request.jwt.claims;
--- Bendahara (bukan pencatat) memverifikasi → paid
+-- Anggota aktif lain (bukan pencatat) dapat memverifikasi setoran yang dicatat owner → paid
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated"}';
+set local request.jwt.claims = '{"sub":"33333333-3333-3333-3333-333333333333","role":"authenticated"}';
 select public.verify_contribution((select id from pg_temp._ids where k='c2'), true);
 reset role; reset request.jwt.claims;
 select is((select status from public.contributions where id=(select id from pg_temp._ids where k='c2')), 'paid', 'verifikasi silang membuat setoran paid');
 -- Verifikasi ulang → ALREADY_PROCESSED
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated"}';
+set local request.jwt.claims = '{"sub":"33333333-3333-3333-3333-333333333333","role":"authenticated"}';
 select throws_matching($$ select public.verify_contribution((select id from pg_temp._ids where k='c2'), true) $$,
   'ALREADY_PROCESSED', 'setoran terproses tidak bisa diverifikasi ulang');
+reset role; reset request.jwt.claims;
+-- Anggota biasa tidak dapat memverifikasi setoran yang dicatat bendahara
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated"}';
+insert into pg_temp._ids(k, id)
+  select 'c3', public.record_contribution('aaaaaaaa-0000-0000-0000-00000000000a',
+    'bbbbbbbb-0000-0000-0000-000000000003', 50000, null, 'cash', null,
+    'cccccccc-0000-0000-0000-000000000003');
+reset role; reset request.jwt.claims;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"33333333-3333-3333-3333-333333333333","role":"authenticated"}';
+select throws_matching($$ select public.verify_contribution((select id from pg_temp._ids where k='c3'), true) $$,
+  'INSUFFICIENT_ROLE', 'anggota biasa tidak memverifikasi setoran yang dicatat bendahara');
 reset role; reset request.jwt.claims;
 -- Tolak tanpa alasan → REASON_REQUIRED
 set local role authenticated;

@@ -40,6 +40,18 @@ export function ExpenseDialog({ planId, members, usesFund }: { planId: string; m
     [members, splits],
   );
 
+  function updateAmount(value: string) {
+    setAmount(value);
+    const parsed = parseRupiah(value);
+    if (parsed === null || parsed <= 0 || members.length === 0) {
+      setSplits({});
+      return;
+    }
+
+    const parts = equalSplit(parsed, members.length);
+    setSplits(Object.fromEntries(members.map((member, index) => [member.id, String(parts[index])])));
+  }
+
   function divideEqually() {
     if (parsedAmount <= 0) return;
     const parts = equalSplit(parsedAmount, members.length);
@@ -71,7 +83,7 @@ export function ExpenseDialog({ planId, members, usesFund }: { planId: string; m
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="amount">Nominal (Rp)</Label>
               <Input id="amount" name="amount" inputMode="numeric" required value={amount}
-                onChange={(e) => setAmount(e.target.value)} className="tabular-nums" />
+                onChange={(e) => updateAmount(e.target.value)} className="tabular-nums" />
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="spent_at">Tanggal</Label>
@@ -101,6 +113,7 @@ export function ExpenseDialog({ planId, members, usesFund }: { planId: string; m
                 <Scale /> Bagi rata
               </Button>
             </div>
+            <p className="mb-2 text-xs text-ink-soft">Otomatis dibagi rata; kamu bisa mengubah nominal tiap anggota.</p>
             <div className="flex flex-col gap-2">
               {members.map((m) => (
                 <div key={m.id} className="flex items-center gap-2">

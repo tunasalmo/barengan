@@ -109,7 +109,9 @@ export function SettlementDialog({
           >
             Simpan transfer
           </SubmitButton>
-          <p className="text-xs text-ink-soft">Penerima perlu mengonfirmasi sebelum dihitung ke saldo.</p>
+          <p className="text-xs text-ink-soft">
+            Penerima atau owner/bendahara perlu mengonfirmasi sebelum transfer dihitung ke saldo. Pencatat tidak dapat mengonfirmasi transfernya sendiri.
+          </p>
         </form>
       </DialogContent>
     </Dialog>

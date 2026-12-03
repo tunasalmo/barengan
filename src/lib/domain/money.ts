@@ -43,3 +43,20 @@ export function balanceLabel(net: number): "receive" | "pay" | "settled" {
   if (net < 0) return "pay";
   return "settled";
 }
+
+export function getContributionProgress(target: number, paid: number) {
+  if (target <= 0) {
+    return paid > 0
+      ? { status: "exceeded", amount: paid } as const
+      : { status: "no_target", amount: 0 } as const;
+  }
+
+  const remaining = target - paid;
+  if (remaining > 0) {
+    return paid <= 0
+      ? { status: "not_started", amount: remaining } as const
+      : { status: "incomplete", amount: remaining } as const;
+  }
+  if (remaining < 0) return { status: "exceeded", amount: -remaining } as const;
+  return { status: "complete", amount: 0 } as const;
+}

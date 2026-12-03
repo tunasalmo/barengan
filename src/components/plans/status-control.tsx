@@ -1,10 +1,13 @@
 "use client";
+import { ArrowRightLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useFormState } from "react-dom";
 import { changePlanStatusAction, type ActionState } from "@/app/actions/plans";
 import { SubmitButton } from "@/components/auth/submit-button";
+import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input, Select } from "@/components/ui/input";
 import { PLAN_STATUS_LABEL, type PlanStatus } from "@/lib/types";
 
@@ -24,9 +27,13 @@ export function StatusControl({ planId, status }: { planId: string; status: Plan
   const formRef = useRef<HTMLFormElement>(null);
   const skipRef = useRef(false);
   const [toStatus, setToStatus] = useState<PlanStatus | null>(null);
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    if (state.ok) router.refresh();
+    if (state.ok) {
+      setOpen(false);
+      router.refresh();
+    }
   }, [state.ok, router]);
 
   const options = NEXT[status];
@@ -45,22 +52,40 @@ export function StatusControl({ planId, status }: { planId: string; status: Plan
   if (options.length === 0) return null;
 
   return (
-    <div className="flex flex-col items-end gap-2">
-      <form
-        ref={formRef}
-        action={action}
-        onSubmit={handleSubmit}
-        className="flex flex-wrap items-center gap-2"
-      >
-        <input type="hidden" name="plan_id" value={planId} />
-        <Select name="status" defaultValue={options[0]} className="h-9 w-auto">
-          {options.map((s) => <option key={s} value={s}>{PLAN_STATUS_LABEL[s]}</option>)}
-        </Select>
-        <Input name="reason" placeholder="Alasan (wajib jika batal)" className="h-9 w-56" />
-        <SubmitButton size="sm" variant="secondary" className="w-auto">Ubah status</SubmitButton>
-        {state.error ? <span className="text-xs text-danger">{state.error}</span> : null}
-      </form>
-
+    <>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogTrigger asChild>
+          <Button type="button" size="sm" variant="secondary"><ArrowRightLeft /> Ubah status</Button>
+        </DialogTrigger>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Ubah status plan</DialogTitle>
+            <DialogDescription>Pilih tahap plan berikutnya. Pembatalan memerlukan alasan.</DialogDescription>
+          </DialogHeader>
+          <form
+            ref={formRef}
+            action={action}
+            onSubmit={handleSubmit}
+            className="flex flex-col gap-4"
+          >
+            <input type="hidden" name="plan_id" value={planId} />
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor={`plan-status-${planId}`} className="text-sm font-medium text-ink">Status</label>
+              <Select id={`plan-status-${planId}`} name="status" defaultValue={options[0]}>
+                {options.map((s) => <option key={s} value={s}>{PLAN_STATUS_LABEL[s]}</option>)}
+              </Select>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor={`plan-status-reason-${planId}`} className="text-sm font-medium text-ink">Alasan pembatalan (jika membatalkan)</label>
+              <Input id={`plan-status-reason-${planId}`} name="reason" placeholder="Tulis alasan jika plan dibatalkan" />
+            </div>
+            {state.error ? <p className="text-sm text-danger">{state.error}</p> : null}
+            <div className="flex justify-end">
+              <SubmitButton size="sm">Simpan status</SubmitButton>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
       <ConfirmDialog
         open={toStatus !== null}
         onOpenChange={(v) => {
@@ -79,6 +104,6 @@ export function StatusControl({ planId, status }: { planId: string; status: Plan
           formRef.current?.requestSubmit();
         }}
       />
-    </div>
+    </>
   );
 }

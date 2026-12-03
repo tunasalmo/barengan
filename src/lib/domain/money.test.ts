@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { balanceLabel, formatNumber, formatRupiah, isPositiveRupiah, parseRupiah } from "./money";
+import { balanceLabel, formatNumber, formatRupiah, getContributionProgress, isPositiveRupiah, parseRupiah } from "./money";
 
 describe("formatRupiah", () => {
   it("memformat ribuan dengan titik", () => {
@@ -40,6 +40,13 @@ describe("guard & label", () => {
     expect(balanceLabel(150000)).toBe("receive");
     expect(balanceLabel(-850000)).toBe("pay");
     expect(balanceLabel(0)).toBe("settled");
+  });
+  it("menghitung progres setoran dari target dan kontribusi terverifikasi", () => {
+    expect(getContributionProgress(300000, 0)).toEqual({ status: "not_started", amount: 300000 });
+    expect(getContributionProgress(300000, 100000)).toEqual({ status: "incomplete", amount: 200000 });
+    expect(getContributionProgress(300000, 300000)).toEqual({ status: "complete", amount: 0 });
+    expect(getContributionProgress(300000, 350000)).toEqual({ status: "exceeded", amount: 50000 });
+    expect(getContributionProgress(0, 0)).toEqual({ status: "no_target", amount: 0 });
   });
   it("formatNumber tanpa Rp", () => {
     expect(formatNumber(1500000)).toBe("1.500.000");

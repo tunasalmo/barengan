@@ -1,18 +1,17 @@
 import { notFound } from "next/navigation";
-import { ArrowRight, Wallet } from "lucide-react";
+import { ArrowRight, ChevronDown, Wallet } from "lucide-react";
 import { ContributionDialog } from "@/components/plans/contribution-dialog";
 import { ExpenseDialog } from "@/components/plans/expense-dialog";
 import { InviteButton } from "@/components/plans/invite-button";
-import { JoinCodeButton } from "@/components/plans/join-code-button";
 import { MemberActions } from "@/components/plans/member-actions";
 import { ConfirmSettlementButtons } from "@/components/plans/confirm-settlement";
 import { LeavePlanButton } from "@/components/plans/leave-plan";
 import { SettlementDialog } from "@/components/plans/settlement-dialog";
+import { PlanSettingsSidebar } from "@/components/plans/plan-settings-sidebar";
 import { StatusControl } from "@/components/plans/status-control";
 import { VerifyButtons } from "@/components/plans/verify-buttons";
 import { ProofButton } from "@/components/plans/proof-button";
 import { ReverseTransactionButton } from "@/components/plans/reverse-transaction-button";
-import { EditPlanDialog } from "@/components/plans/edit-plan-dialog";
 import { RealtimeRefresh } from "@/components/realtime-refresh";
 import { planRealtimeSpec } from "@/lib/realtime";
 import { Amount } from "@/components/money";
@@ -25,7 +24,7 @@ import {
   computeBalances, getActivityLogs, getCurrentProfile, getPlan, getBudgets, getContributions, getPlanCategories,
   getExpenses, getMembers, getSettlements, suggestSettlements,
 } from "@/lib/data";
-import { balanceLabel } from "@/lib/domain/money";
+import { getContributionProgress } from "@/lib/domain/money";
 import { formatDate, initials } from "@/lib/utils";
 import { PLAN_ROLE_LABEL, SPLIT_LABEL, type PlanMember } from "@/lib/types";
 
@@ -52,12 +51,19 @@ export default async function PlanDetailPage({ params }: { params: { id: string 
   const suggestionTotal = suggestions.reduce((total, transfer) => total + transfer.amount, 0);
   const pendingSettlements = settlements.filter((settlement) => settlement.type === "settlement" && settlement.status === "pending").length;
   const active = members.filter((m) => m.status === "active");
+  const activeBalances = balances?.members.filter((member) => member.status === "active") ?? [];
   const myMember = active.find((m) => m.user_id === profile?.id);
   const isOwner = myMember?.role === "owner";
   const isManager = isOwner || myMember?.role === "treasurer";
   const canCorrectTransactions = isManager && plan.status !== "completed" && plan.status !== "cancelled";
   const nameOf = (memberId: string) => members.find((m) => m.id === memberId)?.profile?.full_name ?? "Anggota";
-  const fundHolder = members.find((m) => m.user_id === plan.fund_holder_id);
+  const historyNameOf = (memberId: string) => {
+    const member = members.find((m) => m.id === memberId);
+    if (!member) return "Anggota";
+    const suffix = member.status === "left" ? " (keluar)" : member.status === "removed" ? " (dikeluarkan)" : "";
+    return `${member.profile?.full_name ?? "Anggota"}${suffix}`;
+  };
+  const fundHolder = active.find((m) => m.user_id === plan.fund_holder_id);
   const targetOf = (memberId: string) => members.find((m) => m.id === memberId)?.target_amount ?? 0;
   const paidOf = (memberId: string) =>
     contributions
@@ -106,13 +112,16 @@ export default async function PlanDetailPage({ params }: { params: { id: string 
               {plan.target_date ? ` – ${formatDate(plan.target_date)}` : ""}
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             {isManager ? <InviteButton planId={plan.id} /> : null}
-            {isOwner && plan.status !== "completed" && plan.status !== "cancelled" ? (
-              <EditPlanDialog plan={plan} members={active} categories={categories} />
-            ) : null}
-            {canCorrectTransactions ? <JoinCodeButton planId={plan.id} /> : null}
             {isOwner ? <StatusControl planId={plan.id} status={plan.status} /> : null}
+            <PlanSettingsSidebar
+              plan={plan}
+              members={active}
+              categories={categories}
+              canEdit={isOwner && plan.status !== "completed" && plan.status !== "cancelled"}
+              canManageJoinCode={canCorrectTransactions}
+            />
           </div>
         </div>
         <div className="grid gap-4 sm:grid-cols-3">
@@ -142,9 +151,8 @@ export default async function PlanDetailPage({ params }: { params: { id: string 
 
         <TabsContent value="saldo" className="flex flex-col gap-6">
           <Card>
-            <CardHeader className="flex-row items-center justify-between">
-              <CardTitle>Saldo bersih per anggota</CardTitle>
-              {isManager ? <SettlementDialog planId={plan.id} members={active} canManage /> : null}
+            <CardHeader>
+              <CardTitle>Progress patungan per anggota</CardTitle>
             </CardHeader>
             <CardContent>
               {balances ? (
@@ -157,29 +165,46 @@ export default async function PlanDetailPage({ params }: { params: { id: string 
                           <th className="py-2 pr-3 font-medium">Peran</th>
                           <th className="py-2 pr-3 text-right font-medium">Target</th>
                           <th className="py-2 pr-3 text-right font-medium">Setoran</th>
-                          <th className="py-2 text-right font-medium">Saldo</th>
+                          <th className="py-2 text-right font-medium">Status patungan</th>
                         </tr>
                       </thead>
                       <tbody>
-                        {balances.members.map((b) => (
-                          <tr key={b.member_id} className="border-b border-line last:border-0">
-                            <td className="py-2 pr-3 font-medium text-ink">{b.full_name}</td>
-                            <td className="py-2 pr-3 text-ink-soft">{PLAN_ROLE_LABEL[b.role]}</td>
-                            <td className="py-2 pr-3 text-right tabular-nums text-ink-soft"><Amount value={targetOf(b.member_id)} /></td>
-                            <td className="py-2 pr-3 text-right tabular-nums text-ink-soft"><Amount value={paidOf(b.member_id)} /></td>
-                            <td className={`py-2 text-right font-semibold tabular-nums ${b.net > 0 ? "text-primary-dark" : b.net < 0 ? "text-danger" : "text-ink-soft"}`}>
-                              {balanceLabel(b.net)}
-                            </td>
-                          </tr>
-                        ))}
+                        {activeBalances.map((b) => {
+                          const progress = getContributionProgress(targetOf(b.member_id), paidOf(b.member_id));
+                          const statusClass = progress.status === "complete"
+                            ? "text-primary-dark"
+                            : progress.status === "no_target"
+                              ? "text-ink-soft"
+                              : progress.status === "exceeded"
+                                ? "text-warning"
+                                : "text-danger";
+                          return (
+                            <tr key={b.member_id} className="border-b border-line last:border-0">
+                              <td className="py-2 pr-3 font-medium text-ink">{b.full_name}</td>
+                              <td className="py-2 pr-3 text-ink-soft">{PLAN_ROLE_LABEL[b.role]}</td>
+                              <td className="py-2 pr-3 text-right tabular-nums text-ink-soft"><Amount value={targetOf(b.member_id)} /></td>
+                              <td className="py-2 pr-3 text-right tabular-nums text-ink-soft"><Amount value={paidOf(b.member_id)} /></td>
+                              <td className={`py-2 text-right font-semibold tabular-nums ${statusClass}`}>
+                                {progress.status === "not_started" ? (
+                                  <>Belum setor · kurang <Amount value={progress.amount} /></>
+                                ) : progress.status === "incomplete" ? (
+                                  <>Kurang <Amount value={progress.amount} /></>
+                                ) : progress.status === "complete" ? (
+                                  "Target tercapai"
+                                ) : progress.status === "exceeded" ? (
+                                  <>Lebih setor <Amount value={progress.amount} /></>
+                                ) : (
+                                  "Target belum diatur"
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
                       </tbody>
                     </table>
                   </div>
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-soft">
+                  <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-ink-soft">
                     <span className="inline-flex items-center gap-1"><Wallet className="size-3.5" /> Sisa kas: <Amount value={balances.fund_remaining} className="font-semibold text-ink" /></span>
-                    <span className={balances.sum === 0 ? "text-primary-dark" : "text-danger"}>
-                      Σ saldo = <Amount value={balances.sum} /> {balances.sum === 0 ? "(seimbang)" : "(tidak seimbang)"}
-                    </span>
                   </div>
                 </>
               ) : (
@@ -188,15 +213,21 @@ export default async function PlanDetailPage({ params }: { params: { id: string 
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Saran pembagian pelunasan</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="mb-4 text-sm text-ink-soft">
-                Saran ini dihitung dari saldo transaksi yang sudah dikonfirmasi; pembayaran tidak dilakukan otomatis.
-                Pembayaran yang masih menunggu konfirmasi belum mengurangi saldo, jadi konfirmasikan dulu agar tidak mencatat transfer yang sama dua kali.
-              </p>
+          <details className="group rounded-xl border border-line bg-surface">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4">
+              <span>
+                <span className="block text-sm font-semibold text-ink">Pelunasan antaranggota (opsional)</span>
+                <span className="mt-1 block text-xs text-ink-soft">Gunakan hanya untuk penggantian biaya yang dibayar pribadi; setoran ke kas bersama tidak perlu dicatat di sini.</span>
+              </span>
+              <ChevronDown className="size-4 shrink-0 text-ink-soft transition-transform group-open:rotate-180" />
+            </summary>
+            <div className="border-t border-line px-5 py-4">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm text-ink-soft">
+                  Transfer tidak dilakukan otomatis. Pembayaran yang menunggu konfirmasi belum mengubah saldo.
+                </p>
+                {isManager ? <SettlementDialog planId={plan.id} members={active} canManage /> : null}
+              </div>
               {pendingSettlements > 0 ? (
                 <div className="mb-4 rounded-lg border border-warning/30 bg-warning-soft px-3 py-2 text-sm text-warning">
                   {pendingSettlements} pembayaran sedang menunggu konfirmasi dan belum diperhitungkan dalam saran ini.
@@ -240,8 +271,8 @@ export default async function PlanDetailPage({ params }: { params: { id: string 
                   ))}
                 </ul>
               )}
-            </CardContent>
-          </Card>
+            </div>
+          </details>
         </TabsContent>
 
         <TabsContent value="kontribusi">
@@ -265,7 +296,7 @@ export default async function PlanDetailPage({ params }: { params: { id: string 
                   {contributions.map((c) => (
                     <li key={c.id} className="flex min-w-0 flex-col items-start gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
                       <div className="min-w-0 max-w-full">
-                        <p className="break-words text-sm font-medium text-ink">{nameOf(c.member_id)}</p>
+                        <p className="break-words text-sm font-medium text-ink">{historyNameOf(c.member_id)}</p>
                         <p className="text-xs text-ink-soft">{c.paid_at ? formatDate(c.paid_at) : "—"}{c.method ? ` · ${c.method}` : ""}</p>
                       </div>
                       <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:gap-3">
@@ -278,8 +309,16 @@ export default async function PlanDetailPage({ params }: { params: { id: string 
                           <span className="text-xs text-ink-soft">Sudah dikoreksi</span>
                         ) : null}
                         <ContributionStatusBadge status={c.status} />
-                        {c.status === "pending" && c.member_id !== myMember?.id && isManager ? (
+                        {c.status === "pending" && c.created_by !== profile?.id &&
+                        (isManager || (Boolean(myMember) && c.created_by === plan.owner_id)) ? (
                           <VerifyButtons contributionId={c.id} />
+                        ) : null}
+                        {c.status === "pending" ? (
+                          <span className="text-xs text-ink-soft">
+                            {c.created_by === plan.owner_id
+                              ? "Perlu diverifikasi satu anggota aktif selain owner yang mencatat"
+                              : "Perlu diverifikasi owner/bendahara selain pencatat"}
+                          </span>
                         ) : null}
                         {canCorrectTransactions && c.status === "paid" && !c.reverses_id &&
                         !reversibleContributions.has(c.id) ? (
@@ -364,17 +403,19 @@ export default async function PlanDetailPage({ params }: { params: { id: string 
         <TabsContent value="anggota">
           <Card>
             <CardHeader className="flex-row items-center justify-between">
-              <CardTitle>Anggota</CardTitle>
-              {isManager ? <InviteButton planId={plan.id} /> : null}
+              <CardTitle>Anggota aktif</CardTitle>
             </CardHeader>
             <CardContent>
+              <p className="mb-3 text-xs text-ink-soft">
+                Anggota yang sudah keluar tidak ditampilkan di daftar aktif. Nama pada transaksi lama tetap disimpan untuk riwayat.
+              </p>
               {myMember && !isOwner ? (
                 <div className="mb-3 flex justify-end">
                   <LeavePlanButton planId={plan.id} />
                 </div>
               ) : null}
               <ul className="flex flex-col divide-y divide-line">
-                {members.map((m) => (
+                {active.map((m) => (
                   <li key={m.id} className="flex flex-col items-start justify-between gap-3 py-3 sm:flex-row sm:items-center">
                     <div className="flex min-w-0 items-center gap-3">
                       <Avatar>
@@ -403,13 +444,13 @@ export default async function PlanDetailPage({ params }: { params: { id: string 
 
       {settlements.length > 0 ? (
         <Card>
-          <CardHeader><CardTitle>Riwayat transfer</CardTitle></CardHeader>
+          <CardHeader><CardTitle>Riwayat pelunasan antaranggota</CardTitle></CardHeader>
           <CardContent>
             <ul className="flex flex-col divide-y divide-line">
               {settlements.map((s) => (
                 <li key={s.id} className="flex flex-col items-start justify-between gap-3 py-3 sm:flex-row sm:items-center">
                   <span className="inline-flex min-w-0 flex-wrap items-center gap-2 text-sm text-ink">
-                    {nameOf(s.from_member_id)} <ArrowRight className="size-4 text-ink-soft" /> {nameOf(s.to_member_id)}
+                    {historyNameOf(s.from_member_id)} <ArrowRight className="size-4 text-ink-soft" /> {historyNameOf(s.to_member_id)}
                   </span>
                   <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:gap-3">
                     <Amount
@@ -421,6 +462,11 @@ export default async function PlanDetailPage({ params }: { params: { id: string 
                       <span className="text-xs text-ink-soft">Sudah dikoreksi</span>
                     ) : null}
                     <SettlementStatusBadge status={s.status} />
+                    {s.status === "pending" ? (
+                      <span className="text-xs text-ink-soft">
+                        Perlu dikonfirmasi penerima atau owner/bendahara selain pencatat
+                      </span>
+                    ) : null}
                     {s.status === "pending" && s.created_by !== profile?.id &&
                     (isManager || members.find((m) => m.id === s.to_member_id)?.user_id === profile?.id) ? (
                       <ConfirmSettlementButtons settlementId={s.id} />
