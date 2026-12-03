@@ -1,7 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect } from "react";
-import { useFormState } from "react-dom";
+import { useState, type FormEvent } from "react";
 import { KeyRound, LogOut } from "lucide-react";
 import { logoutAction } from "@/app/actions/auth";
 import { updateProfileAction, type MiscState } from "@/app/actions/misc";
@@ -23,16 +22,32 @@ import type { Profile } from "@/lib/types";
 const initial: MiscState = { error: null };
 
 export function ProfileForm({ profile, email }: { profile: Profile; email: string }) {
-  const [state, action] = useFormState(updateProfileAction, initial);
   const { isRefreshing, refresh } = useRefreshTransition();
+  const [state, setState] = useState<MiscState>(initial);
+  const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    if (state.ok) refresh();
-  }, [state.ok, refresh]);
+  async function saveProfile(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (saving || isRefreshing) return;
+
+    setSaving(true);
+    setState(initial);
+    try {
+      const result = await updateProfileAction(state, new FormData(event.currentTarget));
+      setState(result);
+      if (result.ok) refresh("Profil berhasil diperbarui.");
+    } catch (error) {
+      setState({
+        error: error instanceof Error ? error.message : "Gagal menyimpan profil.",
+      });
+    } finally {
+      setSaving(false);
+    }
+  }
 
   return (
     <div className="space-y-6">
-      <form action={action}>
+      <form onSubmit={saveProfile}>
         <Card>
           <CardHeader>
             <CardTitle>Informasi profil</CardTitle>
@@ -56,7 +71,12 @@ export function ProfileForm({ profile, email }: { profile: Profile; email: strin
             {state.ok ? <p className="text-sm text-primary-dark">Perubahan tersimpan.</p> : null}
           </CardContent>
           <CardFooter className="justify-end">
-            <SubmitButton loading={isRefreshing} loadingText="Memperbarui…">Simpan perubahan</SubmitButton>
+            <SubmitButton
+              loading={saving || isRefreshing}
+              loadingText={isRefreshing ? "Memperbarui…" : "Menyimpan…"}
+            >
+              Simpan perubahan
+            </SubmitButton>
           </CardFooter>
         </Card>
       </form>
