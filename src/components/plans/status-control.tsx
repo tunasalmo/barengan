@@ -1,7 +1,7 @@
 "use client";
-import { ArrowRightLeft } from "lucide-react";
+import { ArrowRightLeft, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useFormState } from "react-dom";
 import { changePlanStatusAction, type ActionState } from "@/app/actions/plans";
 import { SubmitButton } from "@/components/auth/submit-button";
@@ -28,13 +28,14 @@ export function StatusControl({ planId, status }: { planId: string; status: Plan
   const skipRef = useRef(false);
   const [toStatus, setToStatus] = useState<PlanStatus | null>(null);
   const [open, setOpen] = useState(false);
+  const [isRefreshing, startTransition] = useTransition();
 
   useEffect(() => {
     if (state.ok) {
       setOpen(false);
-      router.refresh();
+      startTransition(() => router.refresh());
     }
-  }, [state, router]);
+  }, [state, router, startTransition]);
 
   const options = NEXT[status];
 
@@ -56,7 +57,16 @@ export function StatusControl({ planId, status }: { planId: string; status: Plan
     <>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogTrigger asChild>
-          <Button type="button" size="sm" variant="secondary"><ArrowRightLeft /> Ubah status</Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            disabled={isRefreshing}
+            aria-busy={isRefreshing}
+          >
+            {isRefreshing ? <Loader2 className="animate-spin" aria-hidden /> : <ArrowRightLeft />}
+            {isRefreshing ? "Memperbarui…" : "Ubah status"}
+          </Button>
         </DialogTrigger>
         <DialogContent>
           <DialogHeader>
@@ -88,7 +98,7 @@ export function StatusControl({ planId, status }: { planId: string; status: Plan
             </div>
             {state.error ? <p className="text-sm text-danger">{state.error}</p> : null}
             <div className="flex justify-end">
-              <SubmitButton size="sm">Simpan status</SubmitButton>
+              <SubmitButton size="sm" loadingText="Menyimpan status…">Simpan status</SubmitButton>
             </div>
           </form>
         </DialogContent>
