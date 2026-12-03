@@ -60,7 +60,13 @@ export function StatusControl({ planId, status }: { planId: string; status: Plan
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Ubah status plan</DialogTitle>
-            <DialogDescription>Pilih tahap plan berikutnya. Pembatalan memerlukan alasan.</DialogDescription>
+            <DialogDescription>
+              {status === "planning"
+                ? "Pindahkan plan ke Pengumpulan Dana terlebih dahulu. Dari tahap itu, Anda bisa mengubahnya ke Berjalan. Pengeluaran dapat dicatat mulai tahap Pengumpulan Dana."
+                : status === "collecting"
+                  ? "Pengeluaran dapat dicatat pada tahap ini. Ubah ke Berjalan saat plan siap dijalankan."
+                  : "Pilih tahap plan berikutnya. Pembatalan memerlukan alasan."}
+            </DialogDescription>
           </DialogHeader>
           <form
             ref={formRef}

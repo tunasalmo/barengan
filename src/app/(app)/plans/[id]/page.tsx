@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { ArrowRight, ChevronDown, Wallet } from "lucide-react";
 import { ContributionDialog } from "@/components/plans/contribution-dialog";
+import { BudgetItemsDialog } from "@/components/plans/budget-items-dialog";
 import { ExpenseDialog } from "@/components/plans/expense-dialog";
 import { InviteButton } from "@/components/plans/invite-button";
 import { MemberActions } from "@/components/plans/member-actions";
@@ -55,6 +56,8 @@ export default async function PlanDetailPage({ params }: { params: { id: string 
   const myMember = active.find((m) => m.user_id === profile?.id);
   const isOwner = myMember?.role === "owner";
   const isManager = isOwner || myMember?.role === "treasurer";
+  const canEditBudget = (isOwner || (myMember?.role === "treasurer" && plan.treasurer_can_edit_budget))
+    && plan.status !== "completed" && plan.status !== "cancelled";
   const canCorrectTransactions = isManager && plan.status !== "completed" && plan.status !== "cancelled";
   const nameOf = (memberId: string) => members.find((m) => m.id === memberId)?.profile?.full_name ?? "Anggota";
   const historyNameOf = (memberId: string) => {
@@ -378,24 +381,44 @@ export default async function PlanDetailPage({ params }: { params: { id: string 
 
         <TabsContent value="budget">
           <Card>
-            <CardHeader><CardTitle>Rincian budget</CardTitle></CardHeader>
+            <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
+              <CardTitle>Rincian budget</CardTitle>
+              <BudgetItemsDialog
+                planId={plan.id}
+                items={budgets}
+                canEdit={canEditBudget}
+                requiresReason={plan.status !== "planning"}
+              />
+            </CardHeader>
             <CardContent>
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-line text-left text-xs text-ink-soft">
-                    <th className="py-2 pr-3 font-medium">Item</th>
-                    <th className="py-2 text-right font-medium">Estimasi</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {budgets.map((b) => (
-                    <tr key={b.id} className="border-b border-line last:border-0">
-                      <td className="py-2 pr-3 font-medium text-ink">{b.name}</td>
-                      <td className="py-2 text-right tabular-nums text-ink"><Amount value={b.est_amount} /></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              {budgets.length === 0 ? (
+                <p className="text-sm text-ink-soft">Belum ada rincian budget.</p>
+              ) : (
+                <>
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b border-line text-left text-xs text-ink-soft">
+                        <th className="py-2 pr-3 font-medium">Item</th>
+                        <th className="py-2 text-right font-medium">Estimasi</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {budgets.map((b) => (
+                        <tr key={b.id} className="border-b border-line last:border-0">
+                          <td className="py-2 pr-3 font-medium text-ink">{b.name}</td>
+                          <td className="py-2 text-right tabular-nums text-ink"><Amount value={b.est_amount} /></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                    <tfoot>
+                      <tr className="font-semibold text-ink">
+                        <td className="pt-3">Total target patungan</td>
+                        <td className="pt-3 text-right tabular-nums"><Amount value={plan.target_budget} /></td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </>
+              )}
             </CardContent>
           </Card>
         </TabsContent>

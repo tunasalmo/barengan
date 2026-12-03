@@ -5,6 +5,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { newIdempotencyKey } from "@/lib/utils";
 import { parseRupiah } from "@/lib/domain/money";
+import { redistributeContributionTargets } from "@/lib/domain/budget";
 import type { BudgetItemInput } from "@/lib/types";
 
 export interface ActionState {
@@ -34,6 +35,7 @@ function mapRpcError(message: string): string {
   if (m.includes("INVALID_PERCENTAGE")) return "Persentase harus antara 0–100 dengan maksimal 2 angka desimal.";
   if (m.includes("CUSTOM_TARGETS_INCOMPLETE")) return "Target harus diisi untuk semua anggota aktif.";
   if (m.includes("INVALID_CATEGORY")) return "Kategori plan tidak valid.";
+  if (m.includes("INVALID_BUDGET_ITEMS")) return "Periksa nama dan nominal setiap rincian budget.";
   if (m.includes("INVALID_DATES")) return "Tanggal selesai tidak boleh sebelum tanggal mulai.";
   if (m.includes("INVALID_MAX_MEMBERS")) return "Batas anggota harus lebih dari nol.";
   if (m.includes("GROUP_ARCHIVED")) return "Grup sudah diarsipkan.";
@@ -50,7 +52,8 @@ function mapRpcError(message: string): string {
   if (m.includes("PLAN_CLOSED")) return "Plan sudah selesai atau dibatalkan.";
   if (m.includes("PLAN_FULL")) return "Plan sudah mencapai batas anggota.";
   if (m.includes("FUND_DISPOSITION_REQUIRED")) return "Tetapkan penyelesaian sisa dana kas sebelum menyelesaikan plan.";
-  if (m.includes("PLAN_NOT_ACTIVE")) return "Pengeluaran hanya bisa dicatat saat plan berjalan.";
+  if (m.includes("PLAN_NOT_ACTIVE"))
+    return "Pengeluaran hanya bisa dicatat saat status Pengumpulan Dana atau Berjalan.";
   if (m.includes("NO_CASH_FUND")) return "Plan ini tidak memakai kas bersama.";
   if (m.includes("INVALID_METHOD")) return "Metode pembayaran tidak valid.";
   if (m.includes("INVALID_TRANSITION")) return "Perubahan status tidak diizinkan.";
@@ -177,6 +180,72 @@ export async function createCustomPlanAction(_prev: ActionState, fd: FormData): 
   });
   if (error) return { error: mapRpcError(error.message) };
   redirect(`/plans/${data as string}`);
+}
+
+export async function replaceBudgetItemsAction(_prev: PlanEditState, fd: FormData): Promise<PlanEditState> {
+  const parsed = z.object({
+    plan_id: z.string().uuid(),
+    items: z.array(z.object({
+      name: z.string().trim().min(1).max(120),
+      est_amount: z.number().int().positive().safe(),
+      category_id: z.string().uuid().nullable().optional(),
+    })).min(1),
+    reason: z.string().trim().max(500).optional(),
+  }).safeParse({
+    plan_id: String(fd.get("plan_id") ?? ""),
+    items: (() => {
+      try {
+        return JSON.parse(String(fd.get("items") ?? "[]"));
+      } catch {
+        return null;
+      }
+    })(),
+    reason: String(fd.get("reason") ?? ""),
+  });
+  if (!parsed.success) return { error: "Periksa nama dan nominal rincian budget. Minimal satu item harus valid." };
+
+  const targetBudget = parsed.data.items.reduce((sum, item) => sum + item.est_amount, 0);
+  if (!Number.isSafeInteger(targetBudget) || targetBudget <= 0) {
+    return { error: "Total rincian budget harus berupa nominal Rupiah positif yang valid." };
+  }
+
+  const supabase = createClient();
+  const { data: plan, error: planError } = await supabase
+    .from("plans")
+    .select("split_method")
+    .eq("id", parsed.data.plan_id)
+    .single();
+  if (planError || !plan) return { error: "Plan tidak ditemukan atau kamu tidak memiliki akses." };
+
+  let customTargets: Record<string, number> | null = null;
+  if (plan.split_method !== "equal") {
+    const { data: members, error: membersError } = await supabase
+      .from("plan_members")
+      .select("user_id, target_amount")
+      .eq("plan_id", parsed.data.plan_id)
+      .eq("status", "active")
+      .order("user_id");
+    if (membersError) return { error: "Target anggota tidak dapat dibaca untuk menyesuaikan total patungan." };
+    if (!members?.length) return { error: "Plan belum memiliki anggota aktif untuk pembagian target." };
+    try {
+      customTargets = redistributeContributionTargets(targetBudget, members);
+    } catch (error) {
+      if (error instanceof RangeError) {
+        return { error: "Target kontribusi saat ini tidak valid. Periksa kembali pembagian target anggota." };
+      }
+      throw error;
+    }
+  }
+
+  const { error } = await supabase.rpc("replace_budget_items", {
+    p_plan_id: parsed.data.plan_id,
+    p_items: parsed.data.items.map((item, index) => ({ ...item, sort_order: index })),
+    p_target_budget: targetBudget,
+    p_reason: parsed.data.reason || null,
+    p_custom_targets: customTargets,
+  });
+  if (error) return { error: mapRpcError(error.message) };
+  return { ok: true, error: null };
 }
 
 export async function changePlanStatusAction(_prev: ActionState, fd: FormData): Promise<ActionState> {

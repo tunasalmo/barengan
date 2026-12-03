@@ -111,6 +111,7 @@ export interface PlanMember {
 export interface PlanBudget {
   id: string;
   plan_id: string;
+  category_id: string | null;
   name: string;
   est_amount: number;
   sort_order: number;
