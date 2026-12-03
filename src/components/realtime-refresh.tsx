@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { RealtimeChannelSpec } from "@/lib/realtime";
@@ -16,9 +16,29 @@ export type { RealtimeChannelSpec } from "@/lib/realtime";
  */
 export function RealtimeRefresh({ spec }: { spec: RealtimeChannelSpec[] }) {
   const router = useRouter();
+  const [isRefreshing, startTransition] = useTransition();
   const specRef = useRef(spec);
   specRef.current = spec;
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const refreshPendingRef = useRef(false);
+  const queuedRefreshRef = useRef(false);
+
+  const refreshOnce = useCallback(() => {
+    if (refreshPendingRef.current) {
+      queuedRefreshRef.current = true;
+      return;
+    }
+    refreshPendingRef.current = true;
+    startTransition(() => router.refresh());
+  }, [router, startTransition]);
+
+  useEffect(() => {
+    refreshPendingRef.current = isRefreshing;
+    if (!isRefreshing && queuedRefreshRef.current) {
+      queuedRefreshRef.current = false;
+      refreshOnce();
+    }
+  }, [isRefreshing, refreshOnce]);
 
   useEffect(() => {
     const supabase = createClient();
@@ -29,7 +49,7 @@ export function RealtimeRefresh({ spec }: { spec: RealtimeChannelSpec[] }) {
         { event: "*", schema: "public", table: s.table, filter: s.filter },
         () => {
           if (timerRef.current) clearTimeout(timerRef.current);
-          timerRef.current = setTimeout(() => router.refresh(), 400);
+          timerRef.current = setTimeout(refreshOnce, 400);
         },
       );
     }
@@ -40,7 +60,7 @@ export function RealtimeRefresh({ spec }: { spec: RealtimeChannelSpec[] }) {
     };
     // Berlangganan sekali saat mount; gunakan key di induk untuk remount saat konteks berubah.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [router]);
+  }, [refreshOnce]);
 
   return null;
 }

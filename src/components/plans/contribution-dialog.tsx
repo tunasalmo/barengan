@@ -1,11 +1,10 @@
 "use client";
 import { Plus } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { recordContributionAction } from "@/app/actions/plans";
 import { useProofForm } from "@/components/plans/use-proof-form";
 import { SubmitButton } from "@/components/auth/submit-button";
-import { Button } from "@/components/ui/button";
+import { RefreshButton, useRefreshTransition } from "@/components/refresh-feedback";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input, Select } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -24,7 +23,7 @@ export function ContributionDialog({
   canManage: boolean;
   memberId: string;
 }) {
-  const router = useRouter();
+  const { isRefreshing, refresh } = useRefreshTransition();
   const [open, setOpen] = useState(false);
   const { state, handleSubmit, uploading, uploadError, pending } = useProofForm(recordContributionAction, planId);
   const [key, setKey] = useState(() => newIdempotencyKey());
@@ -35,13 +34,13 @@ export function ContributionDialog({
       setOpen(false);
       setAmount("");
       setKey(newIdempotencyKey());
-      router.refresh();
+      refresh();
     }
-  }, [state.ok, router]);
+  }, [state.ok, refresh]);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild><Button size="sm"><Plus /> Catat setoran</Button></DialogTrigger>
+      <DialogTrigger asChild><RefreshButton size="sm" isRefreshing={isRefreshing}><Plus /> Catat setoran</RefreshButton></DialogTrigger>
       <DialogContent>
         <DialogHeader><DialogTitle>Catat setoran kontribusi</DialogTitle></DialogHeader>
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
@@ -92,8 +91,8 @@ export function ContributionDialog({
           {state.error ? <p className="text-sm text-danger">{state.error}</p> : null}
           <SubmitButton
             disabled={parseRupiah(amount) === null}
-            loading={uploading || pending}
-            loadingText={uploading ? "Mengunggah…" : "Menyimpan…"}
+            loading={uploading || pending || isRefreshing}
+            loadingText={uploading ? "Mengunggah…" : pending ? "Menyimpan…" : "Memperbarui…"}
           >
             Simpan setoran
           </SubmitButton>

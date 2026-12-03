@@ -1,12 +1,12 @@
 "use client";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useFormState } from "react-dom";
 import { KeyRound, LogOut } from "lucide-react";
 import { logoutAction } from "@/app/actions/auth";
 import { updateProfileAction, type MiscState } from "@/app/actions/misc";
 import { SubmitButton } from "@/components/auth/submit-button";
+import { useRefreshTransition } from "@/components/refresh-feedback";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -24,40 +24,42 @@ const initial: MiscState = { error: null };
 
 export function ProfileForm({ profile, email }: { profile: Profile; email: string }) {
   const [state, action] = useFormState(updateProfileAction, initial);
-  const router = useRouter();
+  const { isRefreshing, refresh } = useRefreshTransition();
 
   useEffect(() => {
-    if (state.ok) router.refresh();
-  }, [state.ok, router]);
+    if (state.ok) refresh();
+  }, [state.ok, refresh]);
 
   return (
     <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>Informasi profil</CardTitle>
-          <CardDescription>Nama ini terlihat oleh anggota plan lain.</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="full_name">Nama lengkap</Label>
-            <Input id="full_name" name="full_name" defaultValue={profile.full_name} required minLength={2} />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="email">Email</Label>
-            <Input id="email" value={email} readOnly disabled className="bg-background text-ink-soft" />
-            <p className="text-xs text-ink-soft">Email dipakai untuk masuk dan menerima kode OTP.</p>
-          </div>
-          <div className="flex flex-col gap-1">
-            <span className="text-sm font-medium text-ink">Zona waktu</span>
-            <span className="text-sm text-ink-soft">{profile.timezone ?? "Asia/Jakarta"}</span>
-          </div>
-          {state.error ? <p className="text-sm text-danger">{state.error}</p> : null}
-          {state.ok ? <p className="text-sm text-primary-dark">Perubahan tersimpan.</p> : null}
-        </CardContent>
-        <CardFooter className="justify-end">
-          <SubmitButton>Simpan perubahan</SubmitButton>
-        </CardFooter>
-      </Card>
+      <form action={action}>
+        <Card>
+          <CardHeader>
+            <CardTitle>Informasi profil</CardTitle>
+            <CardDescription>Nama ini terlihat oleh anggota plan lain.</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="full_name">Nama lengkap</Label>
+              <Input id="full_name" name="full_name" defaultValue={profile.full_name} required minLength={2} />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="email">Email</Label>
+              <Input id="email" value={email} readOnly disabled className="bg-background text-ink-soft" />
+              <p className="text-xs text-ink-soft">Email dipakai untuk masuk dan menerima kode OTP.</p>
+            </div>
+            <div className="flex flex-col gap-1">
+              <span className="text-sm font-medium text-ink">Zona waktu</span>
+              <span className="text-sm text-ink-soft">{profile.timezone ?? "Asia/Jakarta"}</span>
+            </div>
+            {state.error ? <p className="text-sm text-danger">{state.error}</p> : null}
+            {state.ok ? <p className="text-sm text-primary-dark">Perubahan tersimpan.</p> : null}
+          </CardContent>
+          <CardFooter className="justify-end">
+            <SubmitButton loading={isRefreshing} loadingText="Memperbarui…">Simpan perubahan</SubmitButton>
+          </CardFooter>
+        </Card>
+      </form>
 
       <Card>
         <CardHeader>

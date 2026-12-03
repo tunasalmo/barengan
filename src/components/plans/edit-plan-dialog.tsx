@@ -3,9 +3,9 @@
 import { Pencil } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useFormState } from "react-dom";
-import { useRouter } from "next/navigation";
 import { setContributionTargetsAction, updatePlanAction, type PlanEditState } from "@/app/actions/plans";
 import { SubmitButton } from "@/components/auth/submit-button";
+import { RefreshButton, useRefreshTransition } from "@/components/refresh-feedback";
 import { Amount } from "@/components/money";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -27,7 +27,7 @@ export function EditPlanDialog({
   members: PlanMember[];
   categories: PlanCategory[];
 }) {
-  const router = useRouter();
+  const { isRefreshing, refresh } = useRefreshTransition();
   const [open, setOpen] = useState(false);
   const [infoState, updateInfo] = useFormState(updatePlanAction, initial);
   const [targetState, updateTargets] = useFormState(setContributionTargetsAction, initial);
@@ -42,8 +42,8 @@ export function EditPlanDialog({
   );
 
   useEffect(() => {
-    if (infoState.ok || targetState.ok) router.refresh();
-  }, [infoState, targetState, router]);
+    if (infoState.ok || targetState.ok) refresh();
+  }, [infoState, targetState, refresh]);
 
   const targetPayload = useMemo(() => {
     if (method === "equal") return "{}";
@@ -66,7 +66,7 @@ export function EditPlanDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="secondary"><Pencil /> Edit plan</Button>
+        <RefreshButton variant="secondary" isRefreshing={isRefreshing}><Pencil /> Edit plan</RefreshButton>
       </DialogTrigger>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
@@ -112,7 +112,7 @@ export function EditPlanDialog({
           </div>
           {infoState.error ? <p className="text-sm text-danger">{infoState.error}</p> : null}
           {infoState.ok ? <p className="text-sm text-primary-dark">Informasi plan tersimpan.</p> : null}
-          <div className="flex justify-end"><SubmitButton size="sm">Simpan informasi</SubmitButton></div>
+          <div className="flex justify-end"><SubmitButton size="sm" loading={isRefreshing} loadingText="Memperbarui…">Simpan informasi</SubmitButton></div>
         </form>
 
         <form action={updateTargets} className="flex flex-col gap-3 rounded-lg border border-line p-4">
@@ -172,7 +172,7 @@ export function EditPlanDialog({
           ) : null}
           {targetState.error ? <p className="text-sm text-danger">{targetState.error}</p> : null}
           {targetState.ok ? <p className="text-sm text-primary-dark">Target anggota tersimpan.</p> : null}
-          <div className="flex justify-end"><SubmitButton size="sm">Simpan pembagian</SubmitButton></div>
+          <div className="flex justify-end"><SubmitButton size="sm" loading={isRefreshing} loadingText="Memperbarui…">Simpan pembagian</SubmitButton></div>
         </form>
       </DialogContent>
     </Dialog>

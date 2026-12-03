@@ -1,11 +1,11 @@
 "use client";
 import { Check, Copy, Link2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import { useFormState } from "react-dom";
 import { createInvitationAction, type InviteState } from "@/app/actions/plans";
 import { SubmitButton } from "@/components/auth/submit-button";
 import { Button } from "@/components/ui/button";
+import { RefreshButton, useRefreshTransition } from "@/components/refresh-feedback";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,7 +14,7 @@ const initial: InviteState = { error: null };
 
 export function InviteButton({ planId, groupId }: { planId?: string; groupId?: string }) {
   const scopeName = groupId ? "grup" : "plan";
-  const router = useRouter();
+  const { isRefreshing, refresh } = useRefreshTransition();
   const [open, setOpen] = useState(false);
   const [state, action] = useFormState(createInvitationAction, initial);
   const [copied, setCopied] = useState(false);
@@ -23,9 +23,9 @@ export function InviteButton({ planId, groupId }: { planId?: string; groupId?: s
   useEffect(() => {
     if (state.token && !initialRefreshDone.current) {
       initialRefreshDone.current = true;
-      router.refresh();
+      refresh();
     }
-  }, [state.token, router]);
+  }, [state.token, refresh]);
 
   const link =
     state.token && typeof window !== "undefined"
@@ -41,11 +41,12 @@ export function InviteButton({ planId, groupId }: { planId?: string; groupId?: s
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild><Button size="sm" variant="secondary"><Link2 /> Undang</Button></DialogTrigger>
+      <DialogTrigger asChild><RefreshButton size="sm" variant="secondary" isRefreshing={isRefreshing}><Link2 /> Undang</RefreshButton></DialogTrigger>
       <DialogContent>
         <DialogHeader><DialogTitle>Undang anggota ke {scopeName}</DialogTitle></DialogHeader>
         {state.token ? (
           <div className="flex flex-col gap-3">
+            {isRefreshing ? <p role="status" className="text-xs text-ink-soft">Memperbarui daftar undangan…</p> : null}
             <p className="text-sm text-ink-soft">Bagikan tautan undangan {scopeName} ini. Token hanya ditampilkan sekali.</p>
             <div className="flex items-center gap-2">
               <Input readOnly value={link} className="flex-1 text-xs" />

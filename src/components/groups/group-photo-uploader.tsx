@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { Camera, Loader2, Trash2 } from "lucide-react";
 import { updateGroupPhotoAction, type GroupActionState } from "@/app/actions/groups";
+import { useRefreshTransition } from "@/components/refresh-feedback";
 import { AvatarCropDialog } from "@/components/profile/avatar-crop-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { AVATAR_MAX_BYTES, AVATAR_MIME } from "@/lib/avatar";
@@ -20,7 +20,7 @@ export function GroupPhotoUploader({
   groupName: string;
   photoUrl: string | null;
 }) {
-  const router = useRouter();
+  const { isRefreshing, refresh } = useRefreshTransition();
   const inputRef = useRef<HTMLInputElement>(null);
   const objectUrls = useRef<string[]>([]);
   const [cropSrc, setCropSrc] = useState<string | null>(null);
@@ -29,7 +29,7 @@ export function GroupPhotoUploader({
   const [busy, startAction] = useTransition();
   const [busyConfirm, setBusyConfirm] = useState(false);
   const [removing, setRemoving] = useState(false);
-  const isBusy = busy || busyConfirm || removing;
+  const isBusy = busy || busyConfirm || removing || isRefreshing;
 
   useEffect(
     () => () => objectUrls.current.forEach((url) => URL.revokeObjectURL(url)),
@@ -76,10 +76,15 @@ export function GroupPhotoUploader({
     setCropOpen(false);
     setBusyConfirm(true);
     startAction(async () => {
-      const result = await updateGroupPhotoAction(initial, formData);
-      setBusyConfirm(false);
-      setError(result.error);
-      router.refresh();
+      try {
+        const result = await updateGroupPhotoAction(initial, formData);
+        setError(result.error);
+        if (!result.error) refresh();
+      } catch (actionError) {
+        setError(actionError instanceof Error ? actionError.message : "Gagal mengunggah foto grup.");
+      } finally {
+        setBusyConfirm(false);
+      }
     });
   }
 
@@ -90,10 +95,15 @@ export function GroupPhotoUploader({
     formData.set("group_id", groupId);
     formData.set("clear_photo", "true");
     startAction(async () => {
-      const result = await updateGroupPhotoAction(initial, formData);
-      setRemoving(false);
-      setError(result.error);
-      router.refresh();
+      try {
+        const result = await updateGroupPhotoAction(initial, formData);
+        setError(result.error);
+        if (!result.error) refresh();
+      } catch (actionError) {
+        setError(actionError instanceof Error ? actionError.message : "Gagal menghapus foto grup.");
+      } finally {
+        setRemoving(false);
+      }
     });
   }
 

@@ -1,9 +1,9 @@
 "use client";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useTransition } from "react";
+import { useState } from "react";
 import { Check, Loader2 } from "lucide-react";
 import { markNotificationReadAction } from "@/app/actions/misc";
+import { useRefreshTransition } from "@/components/refresh-feedback";
 import { cn, formatDate } from "@/lib/utils";
 import type { Notification } from "@/lib/types";
 
@@ -27,16 +27,27 @@ export function notificationLabel(type: string): string {
 }
 
 export function NotificationItem({ n }: { n: Notification }) {
-  const router = useRouter();
-  const [pending, startTransition] = useTransition();
+  const { isRefreshing, refresh } = useRefreshTransition();
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const unread = !n.read_at;
 
-  function markRead() {
-    if (pending || !unread) return;
-    startTransition(async () => {
-      await markNotificationReadAction(n.id);
-      router.refresh();
-    });
+  async function markRead() {
+    if (pending || isRefreshing || !unread) return;
+    setPending(true);
+    setError(null);
+    try {
+      const result = await markNotificationReadAction(n.id);
+      if (result.error) {
+        setError(result.error);
+        return;
+      }
+      refresh();
+    } catch (actionError) {
+      setError(actionError instanceof Error ? actionError.message : "Gagal menandai notifikasi.");
+    } finally {
+      setPending(false);
+    }
   }
 
   const label = notificationLabel(n.type);
@@ -60,13 +71,15 @@ export function NotificationItem({ n }: { n: Notification }) {
         <button
           type="button"
           onClick={markRead}
-          disabled={pending}
+          disabled={pending || isRefreshing}
+          aria-busy={pending || isRefreshing}
           className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-ink-soft hover:bg-background hover:text-ink disabled:opacity-50"
         >
-          {pending ? <Loader2 className="size-3 animate-spin" aria-hidden /> : <Check className="size-3" aria-hidden />}
-          {pending ? "Memproses…" : "Tandai dibaca"}
+          {pending || isRefreshing ? <Loader2 className="size-3 animate-spin" aria-hidden /> : <Check className="size-3" aria-hidden />}
+          {isRefreshing ? "Memperbarui…" : pending ? "Memproses…" : "Tandai dibaca"}
         </button>
       ) : null}
+      {error ? <p role="alert" className="text-xs text-danger">{error}</p> : null}
     </li>
   );
 }

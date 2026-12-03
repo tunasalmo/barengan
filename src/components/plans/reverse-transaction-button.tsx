@@ -2,11 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { useFormState } from "react-dom";
-import { useRouter } from "next/navigation";
 import { RotateCcw } from "lucide-react";
 import { reverseTransactionAction, type ActionState } from "@/app/actions/plans";
 import { SubmitButton } from "@/components/auth/submit-button";
 import { Button } from "@/components/ui/button";
+import { RefreshButton, useRefreshTransition } from "@/components/refresh-feedback";
 import {
   Dialog,
   DialogContent,
@@ -29,22 +29,22 @@ export function ReverseTransactionButton({
   kind: "contribution" | "expense" | "settlement";
   transactionId: string;
 }) {
-  const router = useRouter();
+  const { isRefreshing, refresh } = useRefreshTransition();
   const [open, setOpen] = useState(false);
   const [state, action] = useFormState(reverseTransactionAction, initial);
 
   useEffect(() => {
     if (state.ok) {
       setOpen(false);
-      router.refresh();
+      refresh();
     }
-  }, [state.ok, router]);
+  }, [state.ok, refresh]);
 
   return (
     <>
-      <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(true)}>
+      <RefreshButton variant="ghost" size="sm" isRefreshing={isRefreshing} onClick={() => setOpen(true)}>
         <RotateCcw /> Koreksi
-      </Button>
+      </RefreshButton>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader>
@@ -71,7 +71,7 @@ export function ReverseTransactionButton({
             {state.error ? <p className="text-sm text-danger">{state.error}</p> : null}
             <DialogFooter>
               <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Batal</Button>
-              <SubmitButton variant="danger" className="w-auto">Koreksi transaksi</SubmitButton>
+              <SubmitButton variant="danger" className="w-auto" loading={isRefreshing} loadingText="Memperbarui…">Koreksi transaksi</SubmitButton>
             </DialogFooter>
           </form>
         </DialogContent>

@@ -1,11 +1,11 @@
 "use client";
 
 import { Pencil, Plus, Trash2 } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useFormState } from "react-dom";
 import { replaceBudgetItemsAction, type PlanEditState } from "@/app/actions/plans";
 import { SubmitButton } from "@/components/auth/submit-button";
+import { RefreshButton, useRefreshTransition } from "@/components/refresh-feedback";
 import { Amount } from "@/components/money";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -28,7 +28,7 @@ export function BudgetItemsDialog({
   canEdit: boolean;
   requiresReason: boolean;
 }) {
-  const router = useRouter();
+  const { isRefreshing, refresh } = useRefreshTransition();
   const [open, setOpen] = useState(false);
   const [rows, setRows] = useState<BudgetRow[]>(() =>
     items.length
@@ -44,9 +44,9 @@ export function BudgetItemsDialog({
   useEffect(() => {
     if (state.ok) {
       setOpen(false);
-      router.refresh();
+      refresh();
     }
-  }, [state.ok, router]);
+  }, [state.ok, refresh]);
 
   const total = rows.reduce((sum, row) => sum + (parseRupiah(row.amount) ?? 0), 0);
   const payload = useMemo(
@@ -66,10 +66,10 @@ export function BudgetItemsDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button size="sm" variant="secondary">
+        <RefreshButton size="sm" variant="secondary" isRefreshing={isRefreshing}>
           {items.length > 0 ? <Pencil /> : <Plus />}
           {items.length > 0 ? "Ubah rincian" : "Tambah rincian"}
-        </Button>
+        </RefreshButton>
       </DialogTrigger>
       <DialogContent className="max-w-xl">
         <DialogHeader>
@@ -147,7 +147,7 @@ export function BudgetItemsDialog({
           ) : null}
           {state.error ? <p className="text-sm text-danger">{state.error}</p> : null}
           <div className="flex justify-end">
-            <SubmitButton disabled={!valid}>Simpan rincian</SubmitButton>
+            <SubmitButton disabled={!valid} loading={isRefreshing} loadingText="Memperbarui…">Simpan rincian</SubmitButton>
           </div>
         </form>
       </DialogContent>

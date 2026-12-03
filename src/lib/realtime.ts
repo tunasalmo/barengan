@@ -30,6 +30,5 @@ export function planRealtimeSpec(planId: string): RealtimeChannelSpec[] {
     { table: "contributions", filter: `plan_id=eq.${planId}` },
     { table: "expenses", filter: `plan_id=eq.${planId}` },
     { table: "settlements", filter: `plan_id=eq.${planId}` },
-    { table: "notifications" },
   ];
 }

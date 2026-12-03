@@ -1,11 +1,10 @@
 "use client";
 import { ArrowRightLeft } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { recordSettlementAction } from "@/app/actions/plans";
 import { useProofForm } from "@/components/plans/use-proof-form";
 import { SubmitButton } from "@/components/auth/submit-button";
-import { Button } from "@/components/ui/button";
+import { RefreshButton, useRefreshTransition } from "@/components/refresh-feedback";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input, Select } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -28,7 +27,7 @@ export function SettlementDialog({
   memberId?: string;
   triggerLabel?: string;
 }) {
-  const router = useRouter();
+  const { isRefreshing, refresh } = useRefreshTransition();
   const [open, setOpen] = useState(false);
   const { state, handleSubmit, uploading, uploadError, pending } = useProofForm(recordSettlementAction, planId);
   const [key, setKey] = useState(() => newIdempotencyKey());
@@ -38,14 +37,14 @@ export function SettlementDialog({
     if (state.ok) {
       setOpen(false);
       setKey(newIdempotencyKey());
-      router.refresh();
+      refresh();
     }
-  }, [state.ok, router]);
+  }, [state.ok, refresh]);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button size="sm" variant={preset ? "soft" : "secondary"}><ArrowRightLeft /> {triggerLabel}</Button>
+        <RefreshButton size="sm" variant={preset ? "soft" : "secondary"} isRefreshing={isRefreshing}><ArrowRightLeft /> {triggerLabel}</RefreshButton>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader><DialogTitle>Catat transfer pelunasan</DialogTitle></DialogHeader>
@@ -104,8 +103,8 @@ export function SettlementDialog({
           {state.error ? <p className="text-sm text-danger">{state.error}</p> : null}
           <SubmitButton
             disabled={parseRupiah(amount) === null}
-            loading={uploading || pending}
-            loadingText={uploading ? "Mengunggah…" : "Menyimpan…"}
+            loading={uploading || pending || isRefreshing}
+            loadingText={uploading ? "Mengunggah…" : pending ? "Menyimpan…" : "Memperbarui…"}
           >
             Simpan transfer
           </SubmitButton>

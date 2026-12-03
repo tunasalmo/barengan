@@ -2,10 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { useFormState } from "react-dom";
-import { useRouter } from "next/navigation";
 import { MoreHorizontal } from "lucide-react";
 import { memberOperationAction, type MemberState } from "@/app/actions/members";
-import { Button } from "@/components/ui/button";
+import { RefreshButton, useRefreshTransition } from "@/components/refresh-feedback";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   DropdownMenu,
@@ -31,12 +30,12 @@ export function MemberActions({
   usesFund: boolean;
 }) {
   const [state, action] = useFormState(memberOperationAction, initial);
-  const router = useRouter();
+  const { isRefreshing, refresh } = useRefreshTransition();
   const [pendingOp, setPendingOp] = useState<DestructiveOp | null>(null);
 
   useEffect(() => {
-    if (state.ok) router.refresh();
-  }, [state, router]);
+    if (state.ok) refresh();
+  }, [state, refresh]);
 
   const hidden = (
     <>
@@ -57,9 +56,14 @@ export function MemberActions({
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" aria-label="Kelola anggota">
+          <RefreshButton
+            variant="ghost"
+            size="icon"
+            isRefreshing={isRefreshing}
+            aria-label={isRefreshing ? "Memperbarui anggota" : "Kelola anggota"}
+          >
             <MoreHorizontal />
-          </Button>
+          </RefreshButton>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <form action={action}>

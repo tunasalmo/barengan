@@ -2,11 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { useFormState } from "react-dom";
-import { useRouter } from "next/navigation";
 import { LogOut, UserRoundX } from "lucide-react";
 import { groupOperationAction, type GroupActionState } from "@/app/actions/groups";
 import { SubmitButton } from "@/components/auth/submit-button";
-import { Button } from "@/components/ui/button";
+import { RefreshButton, useRefreshTransition } from "@/components/refresh-feedback";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select } from "@/components/ui/input";
@@ -33,13 +32,13 @@ export function GroupManagement({
   isArchived: boolean;
   members: GroupMember[];
 }) {
-  const router = useRouter();
+  const { isRefreshing, refresh } = useRefreshTransition();
   const [operationState, operate] = useFormState(groupOperationAction, initial);
   const [pending, setPending] = useState<PendingOperation | null>(null);
 
   useEffect(() => {
-    if (operationState.ok) router.refresh();
-  }, [operationState, router]);
+    if (operationState.ok) refresh();
+  }, [operationState, refresh]);
 
   function confirmOperation() {
     if (!pending) return;
@@ -85,17 +84,18 @@ export function GroupManagement({
                           <option value="member">Anggota</option>
                           <option value="admin">Admin</option>
                         </Select>
-                        <SubmitButton size="sm">Simpan</SubmitButton>
+                        <SubmitButton size="sm" loading={isRefreshing} loadingText="Memperbarui…">Simpan</SubmitButton>
                       </form>
                       {member.user_id !== currentUserId ? (
-                        <Button
+                        <RefreshButton
                           type="button"
                           variant="ghost"
                           size="sm"
+                          isRefreshing={isRefreshing}
                           onClick={() => setPending({ op: "remove", userId: member.user_id, name: memberName })}
                         >
                           <UserRoundX /> Keluarkan
-                        </Button>
+                        </RefreshButton>
                       ) : null}
                     </div>
                   ) : null}
@@ -106,9 +106,9 @@ export function GroupManagement({
           {operationState.error ? <p className="mt-3 text-sm text-danger">{operationState.error}</p> : null}
           <div className="mt-4 flex flex-wrap justify-end gap-2">
             {!isOwner ? (
-              <Button type="button" variant="secondary" size="sm" onClick={() => setPending({ op: "leave" })}>
+              <RefreshButton type="button" variant="secondary" size="sm" isRefreshing={isRefreshing} onClick={() => setPending({ op: "leave" })}>
                 <LogOut /> Keluar dari grup
-              </Button>
+              </RefreshButton>
             ) : null}
           </div>
         </CardContent>

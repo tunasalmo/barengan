@@ -1,22 +1,22 @@
 "use client";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { Camera, Loader2, Trash2 } from "lucide-react";
 import { removeAvatarAction, updateAvatarAction } from "@/app/actions/misc";
 import { AvatarCropDialog } from "@/components/profile/avatar-crop-dialog";
+import { useRefreshTransition } from "@/components/refresh-feedback";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { AVATAR_MAX_BYTES, AVATAR_MIME } from "@/lib/avatar";
 import { cn, initials } from "@/lib/utils";
 
 export function AvatarUploader({ name, avatarUrl }: { name: string; avatarUrl: string | null }) {
-  const router = useRouter();
+  const { isRefreshing, refresh } = useRefreshTransition();
   const inputRef = useRef<HTMLInputElement>(null);
   const revokeRef = useRef<string[]>([]);
   const [cropSrc, setCropSrc] = useState<string | null>(null);
   const [cropOpen, setCropOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [uploading, startUpload] = useTransition();
-  const [removing, startRemove] = useTransition();
+  const [removing, setRemoving] = useState(false);
   const [busyConfirm, setBusyConfirm] = useState(false);
 
   useEffect(
@@ -68,30 +68,40 @@ export function AvatarUploader({ name, avatarUrl }: { name: string; avatarUrl: s
     setCropOpen(false);
     setBusyConfirm(true);
     startUpload(async () => {
-      const res = await updateAvatarAction(fd);
-      setBusyConfirm(false);
-      if (res.error) {
-        setError(res.error);
-      } else {
-        setError(null);
+      try {
+        const res = await updateAvatarAction(fd);
+        if (res.error) {
+          setError(res.error);
+        } else {
+          setError(null);
+          refresh();
+        }
+      } catch (actionError) {
+        setError(actionError instanceof Error ? actionError.message : "Gagal mengunggah foto profil.");
+      } finally {
+        setBusyConfirm(false);
       }
-      router.refresh();
     });
   }
 
-  function onRemove() {
+  async function onRemove() {
     setError(null);
-    startRemove(async () => {
+    setRemoving(true);
+    try {
       const res = await removeAvatarAction();
       if (res.error) {
         setError(res.error);
       } else {
-        router.refresh();
+        refresh();
       }
-    });
+    } catch (actionError) {
+      setError(actionError instanceof Error ? actionError.message : "Gagal menghapus foto profil.");
+    } finally {
+      setRemoving(false);
+    }
   }
 
-  const busy = uploading || removing;
+  const busy = uploading || removing || isRefreshing;
 
   return (
     <div className="flex flex-col items-center gap-2">

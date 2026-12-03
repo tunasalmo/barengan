@@ -104,9 +104,17 @@ export function UnreadBell({ userId, initialCount }: { userId: string; initialCo
     <div
       ref={containerRef}
       className="relative"
-      onMouseEnter={() => setPreviewOpen(true)}
-      onMouseLeave={() => setPreviewOpen(false)}
-      onFocusCapture={() => setPreviewOpen(true)}
+      onPointerEnter={(event) => {
+        if (event.pointerType === "mouse") setPreviewOpen(true);
+      }}
+      onPointerLeave={(event) => {
+        if (event.pointerType === "mouse") setPreviewOpen(false);
+      }}
+      onFocusCapture={(event) => {
+        if (event.target instanceof HTMLElement && event.target.matches(":focus-visible")) {
+          setPreviewOpen(true);
+        }
+      }}
       onBlurCapture={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setPreviewOpen(false);
       }}
@@ -116,6 +124,7 @@ export function UnreadBell({ userId, initialCount }: { userId: string; initialCo
     >
       <Link
         href="/notifications"
+        onClick={() => setPreviewOpen(false)}
         className="relative block rounded-md p-2 text-ink-soft hover:bg-background hover:text-ink"
         aria-label={`Notifikasi${count > 0 ? ` (${count} baru)` : ""}`}
         aria-controls="notification-preview"

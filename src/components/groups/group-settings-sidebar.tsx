@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { useFormState } from "react-dom";
-import { useRouter } from "next/navigation";
 import { Archive, Settings } from "lucide-react";
 import {
   groupOperationAction,
@@ -11,7 +10,7 @@ import {
 } from "@/app/actions/groups";
 import { GroupPhotoUploader } from "@/components/groups/group-photo-uploader";
 import { SubmitButton } from "@/components/auth/submit-button";
-import { Button } from "@/components/ui/button";
+import { RefreshButton, useRefreshTransition } from "@/components/refresh-feedback";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   Dialog,
@@ -37,15 +36,15 @@ export function GroupSettingsSidebar({
   description: string;
   photoUrl: string | null;
 }) {
-  const router = useRouter();
+  const { isRefreshing, refresh } = useRefreshTransition();
   const [open, setOpen] = useState(false);
   const [confirmArchive, setConfirmArchive] = useState(false);
   const [editState, update] = useFormState(updateGroupAction, initial);
   const [operationState, operate] = useFormState(groupOperationAction, initial);
 
   useEffect(() => {
-    if (editState.ok || operationState.ok) router.refresh();
-  }, [editState, operationState, router]);
+    if (editState.ok || operationState.ok) refresh();
+  }, [editState, operationState, refresh]);
 
   function archiveGroup() {
     const formData = new FormData();
@@ -59,9 +58,15 @@ export function GroupSettingsSidebar({
     <>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogTrigger asChild>
-          <Button type="button" size="icon" variant="ghost" aria-label="Pengaturan grup">
+          <RefreshButton
+            type="button"
+            size="icon"
+            variant="ghost"
+            isRefreshing={isRefreshing}
+            aria-label={isRefreshing ? "Memperbarui grup" : "Pengaturan grup"}
+          >
             <Settings aria-hidden />
-          </Button>
+          </RefreshButton>
         </DialogTrigger>
         <DialogContent className="left-auto right-0 top-0 h-dvh max-h-dvh w-full max-w-none translate-x-0 translate-y-0 gap-0 rounded-none border-y-0 border-r-0 p-0 sm:w-[26rem] sm:rounded-l-card">
           <div className="flex flex-col gap-6 overflow-y-auto overscroll-auto p-6 pt-14">
@@ -83,7 +88,7 @@ export function GroupSettingsSidebar({
               {editState.error ? <p className="text-sm text-danger">{editState.error}</p> : null}
               {editState.ok ? <p className="text-sm text-primary-dark">Perubahan grup tersimpan.</p> : null}
               <div className="flex justify-end">
-                <SubmitButton size="sm">Simpan perubahan</SubmitButton>
+                <SubmitButton size="sm" loading={isRefreshing} loadingText="Memperbarui…">Simpan perubahan</SubmitButton>
               </div>
             </form>
 
@@ -100,9 +105,9 @@ export function GroupSettingsSidebar({
                 </p>
               </div>
               {operationState.error ? <p className="text-sm text-danger">{operationState.error}</p> : null}
-              <Button type="button" variant="danger" size="sm" onClick={() => setConfirmArchive(true)}>
+              <RefreshButton type="button" variant="danger" size="sm" isRefreshing={isRefreshing} onClick={() => setConfirmArchive(true)}>
                 <Archive /> Arsipkan grup
-              </Button>
+              </RefreshButton>
             </section>
           </div>
         </DialogContent>

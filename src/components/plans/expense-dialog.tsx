@@ -1,12 +1,12 @@
 "use client";
 import { Plus, Scale } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { recordExpenseAction } from "@/app/actions/plans";
 import { useProofForm } from "@/components/plans/use-proof-form";
 import { SubmitButton } from "@/components/auth/submit-button";
 import { Amount } from "@/components/money";
 import { Button } from "@/components/ui/button";
+import { RefreshButton, useRefreshTransition } from "@/components/refresh-feedback";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input, Select } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -26,7 +26,7 @@ export function ExpenseDialog({
   usesFund: boolean;
   disabled?: boolean;
 }) {
-  const router = useRouter();
+  const { isRefreshing, refresh } = useRefreshTransition();
   const [open, setOpen] = useState(false);
   const { state, handleSubmit, uploading, uploadError, pending } = useProofForm(recordExpenseAction, planId);
   const [key, setKey] = useState(() => newIdempotencyKey());
@@ -40,9 +40,9 @@ export function ExpenseDialog({
       setAmount("");
       setSplits({});
       setKey(newIdempotencyKey());
-      router.refresh();
+      refresh();
     }
-  }, [state.ok, router]);
+  }, [state.ok, refresh]);
 
   const parsedAmount = parseRupiah(amount) ?? 0;
   const splitSum = useMemo(
@@ -78,7 +78,7 @@ export function ExpenseDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button size="sm" disabled={disabled}><Plus /> Catat pengeluaran</Button>
+        <RefreshButton size="sm" disabled={disabled} isRefreshing={isRefreshing}><Plus /> Catat pengeluaran</RefreshButton>
       </DialogTrigger>
       <DialogContent className="max-w-xl">
         <DialogHeader><DialogTitle>Catat pengeluaran</DialogTitle></DialogHeader>
@@ -160,8 +160,8 @@ export function ExpenseDialog({
           {state.error ? <p className="text-sm text-danger">{state.error}</p> : null}
           <SubmitButton
             disabled={!valid}
-            loading={uploading || pending}
-            loadingText={uploading ? "Mengunggah…" : "Menyimpan…"}
+            loading={uploading || pending || isRefreshing}
+            loadingText={uploading ? "Mengunggah…" : pending ? "Menyimpan…" : "Memperbarui…"}
           >
             Simpan pengeluaran
           </SubmitButton>

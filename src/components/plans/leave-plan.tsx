@@ -3,23 +3,22 @@
 import { useRef, useState } from "react";
 import { useEffect } from "react";
 import { useFormState } from "react-dom";
-import { useRouter } from "next/navigation";
 import { LogOut } from "lucide-react";
 import { memberOperationAction, type MemberState } from "@/app/actions/members";
-import { Button } from "@/components/ui/button";
+import { RefreshButton, useRefreshTransition } from "@/components/refresh-feedback";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 const initial: MemberState = { error: null };
 
 export function LeavePlanButton({ planId }: { planId: string }) {
   const [state, action] = useFormState(memberOperationAction, initial);
-  const router = useRouter();
+  const { isRefreshing, refresh } = useRefreshTransition();
   const formRef = useRef<HTMLFormElement>(null);
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    if (state.ok) router.refresh();
-  }, [state, router]);
+    if (state.ok) refresh();
+  }, [state, refresh]);
 
   function confirm() {
     formRef.current?.requestSubmit();
@@ -39,9 +38,9 @@ export function LeavePlanButton({ planId }: { planId: string }) {
         confirmLabel="Keluar"
         onConfirm={confirm}
       >
-        <Button type="button" variant="secondary" size="sm">
+        <RefreshButton type="button" variant="secondary" size="sm" isRefreshing={isRefreshing}>
           <LogOut /> Keluar dari plan
-        </Button>
+        </RefreshButton>
       </ConfirmDialog>
       {state.error ? <p className="text-xs text-danger">{state.error}</p> : null}
     </div>
