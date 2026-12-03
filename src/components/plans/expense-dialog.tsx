@@ -15,7 +15,17 @@ import { equalSplit } from "@/lib/domain/split";
 import { newIdempotencyKey } from "@/lib/utils";
 import type { PlanMember } from "@/lib/types";
 
-export function ExpenseDialog({ planId, members, usesFund }: { planId: string; members: PlanMember[]; usesFund: boolean }) {
+export function ExpenseDialog({
+  planId,
+  members,
+  usesFund,
+  disabled = false,
+}: {
+  planId: string;
+  members: PlanMember[];
+  usesFund: boolean;
+  disabled?: boolean;
+}) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const { state, handleSubmit, uploading, uploadError, pending } = useProofForm(recordExpenseAction, planId);
@@ -67,7 +77,9 @@ export function ExpenseDialog({ planId, members, usesFund }: { planId: string; m
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild><Button size="sm"><Plus /> Catat pengeluaran</Button></DialogTrigger>
+      <DialogTrigger asChild>
+        <Button size="sm" disabled={disabled}><Plus /> Catat pengeluaran</Button>
+      </DialogTrigger>
       <DialogContent className="max-w-xl">
         <DialogHeader><DialogTitle>Catat pengeluaran</DialogTitle></DialogHeader>
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">

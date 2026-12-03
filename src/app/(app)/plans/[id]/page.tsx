@@ -339,9 +339,27 @@ export default async function PlanDetailPage({ params }: { params: { id: string 
 
         <TabsContent value="pengeluaran">
           <Card>
-            <CardHeader className="flex-row items-center justify-between">
+            <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
               <CardTitle>Pengeluaran</CardTitle>
-              {isManager ? <ExpenseDialog planId={plan.id} members={active} usesFund={plan.uses_cash_fund} /> : null}
+              {isManager ? (
+                <div className="flex flex-col items-end gap-1">
+                  <ExpenseDialog
+                    planId={plan.id}
+                    members={active}
+                    usesFund={plan.uses_cash_fund}
+                    disabled={plan.status !== "collecting" && plan.status !== "in_progress"}
+                  />
+                  {plan.status === "planning" ? (
+                    <p className="max-w-64 text-right text-xs text-ink-soft">
+                      Pengeluaran tersedia setelah status plan diubah ke Pengumpulan Dana.
+                    </p>
+                  ) : plan.status === "completed" || plan.status === "cancelled" ? (
+                    <p className="max-w-64 text-right text-xs text-ink-soft">
+                      Plan {plan.status === "completed" ? "sudah selesai" : "dibatalkan"}; pengeluaran tidak dapat ditambahkan.
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
             </CardHeader>
             <CardContent>
               {expenses.length === 0 ? (
