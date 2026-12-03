@@ -46,7 +46,10 @@ export function StatusControl({ planId, status }: { planId: string; status: Plan
     e.preventDefault();
     const next = new FormData(e.currentTarget).get("status") as PlanStatus;
     if (next === "cancelled" || next === "completed") setToStatus(next);
-    else formRef.current?.requestSubmit();
+    else {
+      skipRef.current = true;
+      formRef.current?.requestSubmit();
+    }
   }
 
   if (options.length === 0) return null;
