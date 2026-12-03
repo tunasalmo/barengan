@@ -60,6 +60,13 @@ export function BudgetItemsDialog({
   const valid = rows.length > 0
     && rows.every((row) => row.name.trim().length > 0 && (parseRupiah(row.amount) ?? 0) > 0)
     && Number.isSafeInteger(total);
+  const hasChanges = rows.length !== items.length || rows.some((row, index) => {
+    const savedItem = items[index];
+    return !savedItem
+      || row.name.trim() !== savedItem.name
+      || parseRupiah(row.amount) !== savedItem.est_amount
+      || row.category_id !== savedItem.category_id;
+  });
 
   if (!canEdit) return null;
 
@@ -147,7 +154,7 @@ export function BudgetItemsDialog({
           ) : null}
           {state.error ? <p className="text-sm text-danger">{state.error}</p> : null}
           <div className="flex justify-end">
-            <SubmitButton disabled={!valid} loading={isRefreshing} loadingText="Memperbarui…">Simpan rincian</SubmitButton>
+            <SubmitButton disabled={!valid || !hasChanges} loading={isRefreshing} loadingText="Memperbarui…">Simpan rincian</SubmitButton>
           </div>
         </form>
       </DialogContent>

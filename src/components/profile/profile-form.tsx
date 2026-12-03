@@ -25,17 +25,27 @@ export function ProfileForm({ profile, email }: { profile: Profile; email: strin
   const { isRefreshing, refresh } = useRefreshTransition();
   const [state, setState] = useState<MiscState>(initial);
   const [saving, setSaving] = useState(false);
+  const [savedName, setSavedName] = useState(profile.full_name.trim());
+  const [fullName, setFullName] = useState(profile.full_name);
+  const normalizedName = fullName.trim();
+  const canSave = normalizedName.length >= 2 && normalizedName !== savedName;
 
   async function saveProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (saving || isRefreshing) return;
+    if (saving || isRefreshing || !canSave) return;
 
     setSaving(true);
     setState(initial);
+    const formData = new FormData(event.currentTarget);
+    const submittedName = normalizedName;
     try {
-      const result = await updateProfileAction(state, new FormData(event.currentTarget));
+      const result = await updateProfileAction(state, formData);
       setState(result);
-      if (result.ok) refresh("Profil berhasil diperbarui.");
+      if (result.ok) {
+        setSavedName(submittedName);
+        setFullName(submittedName);
+        refresh("Profil berhasil diperbarui.");
+      }
     } catch (error) {
       setState({
         error: error instanceof Error ? error.message : "Gagal menyimpan profil.",
@@ -56,7 +66,18 @@ export function ProfileForm({ profile, email }: { profile: Profile; email: strin
           <CardContent className="flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="full_name">Nama lengkap</Label>
-              <Input id="full_name" name="full_name" defaultValue={profile.full_name} required minLength={2} />
+              <Input
+                id="full_name"
+                name="full_name"
+                value={fullName}
+                onChange={(event) => {
+                  setFullName(event.target.value);
+                  setState(initial);
+                }}
+                required
+                minLength={2}
+                disabled={saving || isRefreshing}
+              />
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="email">Email</Label>
@@ -72,6 +93,7 @@ export function ProfileForm({ profile, email }: { profile: Profile; email: strin
           </CardContent>
           <CardFooter className="justify-end">
             <SubmitButton
+              disabled={!canSave}
               loading={saving || isRefreshing}
               loadingText={isRefreshing ? "Memperbarui…" : "Menyimpan…"}
             >
