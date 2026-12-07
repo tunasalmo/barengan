@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
   useTransition,
+  forwardRef,
   type ReactNode,
 } from "react";
 import { useRouter } from "next/navigation";
@@ -93,21 +94,25 @@ export function useRefreshTransition() {
   return context;
 }
 
-export function RefreshButton({
+export const RefreshButton = forwardRef<
+  HTMLButtonElement,
+  ButtonProps & {
+    isRefreshing: boolean;
+    loadingText?: string;
+    children: ReactNode;
+  }
+>(function RefreshButton({
   isRefreshing,
   loadingText = "Memperbarui…",
   children,
   disabled,
   type = "button",
   ...props
-}: ButtonProps & {
-  isRefreshing: boolean;
-  loadingText?: string;
-  children: ReactNode;
-}) {
+}, ref) {
   return (
     <Button
       {...props}
+      ref={ref}
       type={type}
       disabled={disabled || isRefreshing}
       aria-busy={isRefreshing}
@@ -116,4 +121,5 @@ export function RefreshButton({
       {isRefreshing ? loadingText : children}
     </Button>
   );
-}
+});
+RefreshButton.displayName = "RefreshButton";
