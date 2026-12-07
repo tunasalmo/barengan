@@ -151,6 +151,7 @@ export interface ActivityLog {
 export interface Expense {
   id: string;
   plan_id: string;
+  category_id: string | null;
   budget_item_id: string | null;
   created_by: string | null;
   name: string;

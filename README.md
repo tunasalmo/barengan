@@ -68,6 +68,7 @@ Migrasi ada di `supabase/migrations/` dan harus dijalankan **berurutan**:
 | `20261202000002_phase1_group_management.sql` | Foto grup + validasi undangan untuk grup yang belum diarsipkan |
 | `20261202000003_group_feature_core.sql` | Ringkasan plan grup, aktivitas grup, perubahan role anggota, dan pencegahan plan baru di grup arsip |
 | `20261202000004_group_member_rpc_only.sql` | Batasi perubahan keanggotaan grup melalui RPC tervalidasi |
+| `20261207000001_expense_details.sql` | Validasi kategori dan item budget pada pengeluaran; dukungan catatan, kategori, dan kaitan budget |
 
 **Cara A — Supabase CLI (disarankan):**
 

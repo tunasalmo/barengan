@@ -65,8 +65,7 @@ Opsional / tunda:
 - Tampilkan sisa kewajiban per anggota di tab Kontribusi.
 
 3.2 Pengeluaran: catatan, kategori, dan kaitan item budget
-- Kolom `expenses.description`, `category_id`, `budget_item_id` sudah ada di schema dan RPC `record_expense` sudah menerima `p_note`, tetapi belum dipakai UI.
-- Tambah isian catatan + pilihan kategori; opsional kaitkan ke item budget agar realisasi vs estimasi terlacak. Prasyarat laporan per kategori (2.1) dan RPT-03.
+- [x] Form pengeluaran menyimpan catatan, kategori, dan kaitan item budget; daftar pengeluaran menampilkan detail tersebut. Migrasi `20261207000001_expense_details.sql` memvalidasi kategori dan item budget terhadap plan.
 
 3.3 Filter & pencarian transaksi
 - Daftar kontribusi/pengeluaran/transfer saat ini menampilkan semua baris; tambah filter status & anggota, pencarian nama, dan "muat lebih banyak" agar tetap nyaman saat transaksi banyak.
@@ -87,11 +86,10 @@ Opsional / tunda:
 
 ## Prioritas pengerjaan (value ÷ effort)
 
-1. Fase 3.2 Catatan/kategori pengeluaran (prasyarat laporan; backend sudah menerima catatan dan kategori).
-2. Fase 2.1 Laporan per plan (nilai tertinggi untuk beda dari catatan manual).
-3. Fase 3.1 Setoran cepat isi sisa target (kecil, langsung terasa tiap setoran).
-4. Fase 2.3 + 3.5 Ringkasan lintas plan & kewajiban pribadi (cepat, sering dipakai).
-5. Fase 3.3 Filter/pencarian transaksi (makin penting seiring data bertambah).
-6. Fase 3.4 Salin ringkasan tagihan (tanpa backend, dampak besar).
-7. Fase 2.2 Export CSV — gabungkan dengan laporan.
-8. Fase 3.6, 3.7, dan GRP-06.
+1. Fase 2.1 Laporan per plan (nilai tertinggi untuk beda dari catatan manual).
+2. Fase 3.1 Setoran cepat isi sisa target (kecil, langsung terasa tiap setoran).
+3. Fase 2.3 + 3.5 Ringkasan lintas plan & kewajiban pribadi (cepat, sering dipakai).
+4. Fase 3.3 Filter/pencarian transaksi (makin penting seiring data bertambah).
+5. Fase 3.4 Salin ringkasan tagihan (tanpa backend, dampak besar).
+6. Fase 2.2 Export CSV — gabungkan dengan laporan.
+7. Fase 3.6, 3.7, dan GRP-06.

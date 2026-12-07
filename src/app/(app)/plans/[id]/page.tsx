@@ -23,7 +23,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   computeBalances, getActivityLogs, getCurrentProfile, getPlan, getBudgets, getContributions, getPlanCategories,
-  getExpenses, getMembers, getSettlements, suggestSettlements,
+  getExpenseCategories, getExpenses, getMembers, getSettlements, suggestSettlements,
 } from "@/lib/data";
 import { getContributionProgress } from "@/lib/domain/money";
 import { formatDate, initials } from "@/lib/utils";
@@ -33,7 +33,7 @@ export default async function PlanDetailPage({ params }: { params: { id: string 
   const plan = await getPlan(params.id);
   if (!plan) notFound();
 
-  const [profile, membersRaw, budgets, contributions, expenses, settlements, balances, suggestionsResult, activityLogs, categories] =
+  const [profile, membersRaw, budgets, contributions, expenses, settlements, balances, suggestionsResult, activityLogs, categories, expenseCategories] =
     await Promise.all([
       getCurrentProfile(),
       getMembers(params.id),
@@ -45,6 +45,7 @@ export default async function PlanDetailPage({ params }: { params: { id: string 
       suggestSettlements(params.id),
       getActivityLogs(params.id),
       getPlanCategories(),
+      getExpenseCategories(),
     ]);
 
   const members = membersRaw as PlanMember[];
@@ -346,6 +347,8 @@ export default async function PlanDetailPage({ params }: { params: { id: string 
                   <ExpenseDialog
                     planId={plan.id}
                     members={active}
+                    budgets={budgets}
+                    categories={expenseCategories.filter((category) => category.is_active)}
                     usesFund={plan.uses_cash_fund}
                     disabled={plan.status !== "collecting" && plan.status !== "in_progress"}
                   />
@@ -373,6 +376,14 @@ export default async function PlanDetailPage({ params }: { params: { id: string 
                         <p className="text-xs text-ink-soft">
                           {e.spent_at ? formatDate(e.spent_at) : "—"} · {e.payer_type === "fund" ? "Kas bersama" : nameOf(e.payer_member_id ?? "")}
                         </p>
+                        {e.description ? <p className="mt-1 whitespace-pre-wrap text-sm text-ink-soft">{e.description}</p> : null}
+                        {e.category_id || e.budget_item_id ? (
+                          <p className="mt-1 text-xs text-ink-soft">
+                            {e.category_id ? expenseCategories.find((category) => category.id === e.category_id)?.name ?? "Kategori" : null}
+                            {e.category_id && e.budget_item_id ? " · " : null}
+                            {e.budget_item_id ? budgets.find((item) => item.id === e.budget_item_id)?.name ?? "Item budget" : null}
+                          </p>
+                        ) : null}
                       </div>
                     <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:gap-3">
                         <Amount

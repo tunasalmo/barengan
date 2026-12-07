@@ -1,6 +1,6 @@
 "use client";
 import { Plus, Scale } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { recordExpenseAction } from "@/app/actions/plans";
 import { useProofForm } from "@/components/plans/use-proof-form";
 import { SubmitButton } from "@/components/auth/submit-button";
@@ -8,27 +8,33 @@ import { Amount } from "@/components/money";
 import { Button } from "@/components/ui/button";
 import { RefreshButton, useRefreshTransition } from "@/components/refresh-feedback";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Input, Select } from "@/components/ui/input";
+import { Input, Select, Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { parseRupiah } from "@/lib/domain/money";
 import { equalSplit } from "@/lib/domain/split";
 import { newIdempotencyKey } from "@/lib/utils";
-import type { PlanMember } from "@/lib/types";
+import type { PlanBudget, PlanMember } from "@/lib/types";
+import type { PlanCategory } from "@/lib/data";
 
 export function ExpenseDialog({
   planId,
   members,
+  budgets,
+  categories,
   usesFund,
   disabled = false,
 }: {
   planId: string;
   members: PlanMember[];
+  budgets: PlanBudget[];
+  categories: PlanCategory[];
   usesFund: boolean;
   disabled?: boolean;
 }) {
   const { isRefreshing, refresh } = useRefreshTransition();
   const [open, setOpen] = useState(false);
   const { state, handleSubmit, uploading, uploadError, pending } = useProofForm(recordExpenseAction, planId);
+  const formRef = useRef<HTMLFormElement>(null);
   const [key, setKey] = useState(() => newIdempotencyKey());
   const [amount, setAmount] = useState("");
   const [payerType, setPayerType] = useState<"fund" | "member">(usesFund ? "fund" : "member");
@@ -40,6 +46,7 @@ export function ExpenseDialog({
       setAmount("");
       setSplits({});
       setKey(newIdempotencyKey());
+      formRef.current?.reset();
       refresh();
     }
   }, [state.ok, refresh]);
@@ -82,7 +89,7 @@ export function ExpenseDialog({
       </DialogTrigger>
       <DialogContent className="max-w-xl">
         <DialogHeader><DialogTitle>Catat pengeluaran</DialogTitle></DialogHeader>
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <form ref={formRef} onSubmit={handleSubmit} className="flex flex-col gap-4">
           <input type="hidden" name="plan_id" value={planId} />
           <input type="hidden" name="idempotency_key" value={key} />
           <input type="hidden" name="splits" value={splitsJson} />
@@ -90,6 +97,35 @@ export function ExpenseDialog({
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="name">Nama pengeluaran</Label>
             <Input id="name" name="name" required placeholder="Sewa villa" />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="note">Catatan (opsional)</Label>
+            <Textarea
+              id="note"
+              name="note"
+              maxLength={500}
+              placeholder="Contoh: pembayaran uang muka untuk dua malam"
+            />
+          </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="expense-category">Kategori (opsional)</Label>
+              <Select id="expense-category" name="category_id" defaultValue="">
+                <option value="">Tanpa kategori</option>
+                {categories.map((category) => (
+                  <option key={category.id} value={category.id}>{category.name}</option>
+                ))}
+              </Select>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="expense-budget-item">Item budget (opsional)</Label>
+              <Select id="expense-budget-item" name="budget_item_id" defaultValue="">
+                <option value="">Tidak dikaitkan</option>
+                {budgets.map((item) => (
+                  <option key={item.id} value={item.id}>{item.name}</option>
+                ))}
+              </Select>
+            </div>
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">

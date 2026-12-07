@@ -114,6 +114,56 @@ select throws_matching($$ select public.record_expense('aaaaaaaa-0000-0000-0000-
   'INSUFFICIENT_ROLE', 'anggota biasa tidak boleh mencatat pengeluaran kas');
 reset role; reset request.jwt.claims;
 
+-- ============ CATATAN, KATEGORI, DAN ITEM BUDGET ============
+insert into public.plan_budgets (id, plan_id, name, est_amount, sort_order)
+  values ('dddddddd-0000-0000-0000-000000000001',
+    'aaaaaaaa-0000-0000-0000-00000000000a', 'Parkir', 50000, 0);
+insert into public.categories (id, name, type) values
+  ('eeeeeeee-0000-0000-0000-000000000001', 'Kategori bukan pengeluaran', 'plan')
+on conflict (name, type) do nothing;
+insert into public.plans (id, owner_id, name, target_budget, status, split_method, uses_cash_fund, fund_holder_id)
+  values ('aaaaaaaa-0000-0000-0000-00000000000b', '11111111-1111-1111-1111-111111111111',
+    'Plan Lain', 50000, 'in_progress', 'equal', true, '11111111-1111-1111-1111-111111111111');
+insert into public.plan_budgets (id, plan_id, name, est_amount, sort_order)
+  values ('dddddddd-0000-0000-0000-000000000002',
+    'aaaaaaaa-0000-0000-0000-00000000000b', 'Budget Plan Lain', 50000, 0);
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated"}';
+insert into pg_temp._ids(k, id)
+  select 'e2', public.record_expense(
+    p_plan_id => 'aaaaaaaa-0000-0000-0000-00000000000a',
+    p_name => 'Parkir acara',
+    p_amount => 10000,
+    p_payer_type => 'fund',
+    p_note => 'Parkir kendaraan panitia',
+    p_category_id => (select id from public.categories where name = 'Lainnya' and type = 'expense'),
+    p_budget_item_id => 'dddddddd-0000-0000-0000-000000000001');
+reset role; reset request.jwt.claims;
+select is((select description from public.expenses where id=(select id from pg_temp._ids where k='e2')),
+  'Parkir kendaraan panitia', 'catatan pengeluaran tersimpan');
+select is((select category_id from public.expenses where id=(select id from pg_temp._ids where k='e2')),
+  (select id from public.categories where name = 'Lainnya' and type = 'expense'), 'kategori pengeluaran tersimpan');
+select is((select budget_item_id from public.expenses where id=(select id from pg_temp._ids where k='e2')),
+  'dddddddd-0000-0000-0000-000000000001'::uuid, 'item budget tersimpan');
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated"}';
+select throws_matching($$ select public.record_expense(
+  p_plan_id => 'aaaaaaaa-0000-0000-0000-00000000000a',
+  p_name => 'Kategori plan',
+  p_amount => 10000,
+  p_payer_type => 'fund',
+  p_category_id => (select id from public.categories
+    where name = 'Kategori bukan pengeluaran' and type = 'plan')) $$,
+  'INVALID_CATEGORY', 'kategori plan tidak bisa dipakai untuk pengeluaran');
+select throws_matching($$ select public.record_expense(
+  p_plan_id => 'aaaaaaaa-0000-0000-0000-00000000000a',
+  p_name => 'Budget dari plan lain',
+  p_amount => 10000,
+  p_payer_type => 'fund',
+  p_budget_item_id => 'dddddddd-0000-0000-0000-000000000002') $$,
+  'INVALID_BUDGET_ITEM', 'item budget yang tidak termasuk plan ditolak');
+reset role; reset request.jwt.claims;
+
 -- ============ SETTLEMENT: konfirmasi penerima + larangan diri ============
 -- Mia mencatat transfer dirinya → owner (created_by = Mia)
 set local role authenticated;

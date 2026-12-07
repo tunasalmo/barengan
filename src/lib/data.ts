@@ -172,6 +172,17 @@ export async function getPlanCategories(): Promise<PlanCategory[]> {
   return (data ?? []) as PlanCategory[];
 }
 
+export async function getExpenseCategories(): Promise<PlanCategory[]> {
+  const supabase = createClient();
+  const { data, error } = await supabase
+    .from("categories")
+    .select("id, name, is_active")
+    .in("type", ["expense", "both"])
+    .order("name");
+  if (error) throw new Error(`Gagal memuat kategori pengeluaran: ${error.message}`);
+  return (data ?? []) as PlanCategory[];
+}
+
 export async function getContributions(planId: string): Promise<Contribution[]> {
   const supabase = createClient();
   const { data } = await supabase

@@ -34,7 +34,9 @@ function mapRpcError(message: string): string {
   if (m.includes("PERCENTAGE_SUM_MISMATCH")) return "Total persentase harus tepat 100%.";
   if (m.includes("INVALID_PERCENTAGE")) return "Persentase harus antara 0–100 dengan maksimal 2 angka desimal.";
   if (m.includes("CUSTOM_TARGETS_INCOMPLETE")) return "Target harus diisi untuk semua anggota aktif.";
-  if (m.includes("INVALID_CATEGORY")) return "Kategori plan tidak valid.";
+  if (m.includes("INVALID_CATEGORY")) return "Kategori tidak valid.";
+  if (m.includes("INVALID_BUDGET_ITEM")) return "Item budget tidak termasuk dalam plan ini.";
+  if (m.includes("NOTE_TOO_LONG")) return "Catatan maksimal 500 karakter.";
   if (m.includes("INVALID_BUDGET_ITEMS")) return "Periksa nama dan nominal setiap rincian budget.";
   if (m.includes("INVALID_DATES")) return "Tanggal selesai tidak boleh sebelum tanggal mulai.";
   if (m.includes("INVALID_MAX_MEMBERS")) return "Batas anggota harus lebih dari nol.";
@@ -294,6 +296,16 @@ export async function verifyContributionAction(_prev: ActionState, fd: FormData)
 export async function recordExpenseAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
   const amount = parseRupiah(String(fd.get("amount") ?? ""));
   if (amount === null || amount <= 0) return { error: "Nominal harus angka bulat positif." };
+  const note = String(fd.get("note") ?? "").trim();
+  if (note.length > 500) return { error: "Catatan maksimal 500 karakter." };
+  const categoryId = String(fd.get("category_id") ?? "");
+  const budgetItemId = String(fd.get("budget_item_id") ?? "");
+  if (categoryId && !z.string().uuid().safeParse(categoryId).success) {
+    return { error: "Kategori pengeluaran tidak valid." };
+  }
+  if (budgetItemId && !z.string().uuid().safeParse(budgetItemId).success) {
+    return { error: "Item budget tidak valid." };
+  }
   let splits;
   try {
     splits = z
@@ -311,9 +323,11 @@ export async function recordExpenseAction(_prev: ActionState, fd: FormData): Pro
     p_payer_type: String(fd.get("payer_type") ?? "fund"),
     p_payer_member_id: String(fd.get("payer_member_id") ?? "") || null,
     p_splits: splits,
-    p_note: String(fd.get("note") ?? "") || null,
+    p_note: note || null,
     p_idempotency_key: String(fd.get("idempotency_key") ?? "") || newIdempotencyKey(),
     p_receipt_path: String(fd.get("proof_path") ?? "") || null,
+    p_category_id: categoryId || null,
+    p_budget_item_id: budgetItemId || null,
   });
   if (error) return { error: mapRpcError(error.message) };
   return { ok: true, error: null };
