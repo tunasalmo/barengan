@@ -13,6 +13,7 @@ import { StatusControl } from "@/components/plans/status-control";
 import { VerifyButtons } from "@/components/plans/verify-buttons";
 import { ProofButton } from "@/components/plans/proof-button";
 import { ReverseTransactionButton } from "@/components/plans/reverse-transaction-button";
+import { PlanReport } from "@/components/plans/plan-report";
 import { RealtimeRefresh } from "@/components/realtime-refresh";
 import { planRealtimeSpec } from "@/lib/realtime";
 import { Amount } from "@/components/money";
@@ -22,10 +23,11 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
-  computeBalances, getActivityLogs, getCurrentProfile, getPlan, getBudgets, getContributions, getPlanCategories,
+  computeBalances, getActivityLogs, getCurrentProfile, getPlan, getBudgets, getContributions, getExpenseSplits, getPlanCategories,
   getExpenseCategories, getExpenses, getMembers, getSettlements, suggestSettlements,
 } from "@/lib/data";
 import { getContributionProgress } from "@/lib/domain/money";
+import { buildPlanReport } from "@/lib/domain/plan-report";
 import { formatDate, initials } from "@/lib/utils";
 import { PLAN_ROLE_LABEL, SPLIT_LABEL, type PlanMember } from "@/lib/types";
 
@@ -47,8 +49,10 @@ export default async function PlanDetailPage({ params }: { params: { id: string 
       getPlanCategories(),
       getExpenseCategories(),
     ]);
+  const expenseSplits = await getExpenseSplits(expenses.map((expense) => expense.id));
 
   const members = membersRaw as PlanMember[];
+  const report = buildPlanReport(expenses, contributions, expenseSplits, budgets, members, balances);
   const suggestions = suggestionsResult?.transfers ?? [];
   const suggestionTotal = suggestions.reduce((total, transfer) => total + transfer.amount, 0);
   const pendingSettlements = settlements.filter((settlement) => settlement.type === "settlement" && settlement.status === "pending").length;
@@ -150,6 +154,7 @@ export default async function PlanDetailPage({ params }: { params: { id: string 
           <TabsTrigger value="kontribusi">Kontribusi</TabsTrigger>
           <TabsTrigger value="pengeluaran">Pengeluaran</TabsTrigger>
           <TabsTrigger value="budget">Budget</TabsTrigger>
+          <TabsTrigger value="laporan">Laporan</TabsTrigger>
           <TabsTrigger value="anggota">Anggota</TabsTrigger>
         </TabsList>
 
@@ -450,6 +455,17 @@ export default async function PlanDetailPage({ params }: { params: { id: string 
               )}
             </CardContent>
           </Card>
+        </TabsContent>
+
+        <TabsContent value="laporan">
+          <PlanReport
+            report={report}
+            budgets={budgets}
+            members={members}
+            categories={expenseCategories}
+            targetBudget={plan.target_budget}
+            fundRemaining={balances?.fund_remaining ?? null}
+          />
         </TabsContent>
 
         <TabsContent value="anggota">

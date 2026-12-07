@@ -166,6 +166,12 @@ export interface Expense {
   created_at: string;
 }
 
+export interface ExpenseSplit {
+  expense_id: string;
+  member_id: string;
+  amount: number;
+}
+
 export interface Settlement {
   id: string;
   plan_id: string;

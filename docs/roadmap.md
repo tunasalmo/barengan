@@ -44,15 +44,15 @@ Opsional / tunda:
 - [ ] GRP-06 Mengundang semua anggota grup ke plan baru dengan konfirmasi (ditunda ke Fase 2).
 - Catatan: deploy migration `20261202000001_phase1_plan_editing.sql`, `20261202000002_phase1_group_management.sql`, `20261202000003_group_feature_core.sql`, dan `20261202000004_group_member_rpc_only.sql` untuk edit plan, foto, ringkasan/aktivitas grup, dan pengelolaan role.
 
-## Fase 2 — Laporan & akuntabilitas (nilai tertinggi untuk pembeda)
+## Fase 2 — Laporan & akuntabilitas (sedang berjalan)
 
-2.1 Laporan per plan
-- Rekap pemasukan/pengeluaran per kategori.
-- Saldo & pergerakan per anggota (bayar berapa, kurang bayar berapa).
-- Visualisasi sederhana (bar kategori, ring proporsi penggunaan dana) — tetap tema datar.
-- Sumber data cukup: `compute_balances`, `suggest_settlements`, `expense_splits`.
+2.1 Laporan per plan (selesai)
+- [x] Ringkasan setoran terverifikasi, pengeluaran bersih per kategori, serta penggunaan budget keseluruhan dan per item.
+- [x] Pergerakan per anggota: setoran, status target, pembayaran pribadi, tanggungan pengeluaran, dan saldo akhir dari `compute_balances`.
+- [x] Visualisasi bar per kategori dan ring proporsi penggunaan anggaran.
+- Catatan: pemasukan tidak memiliki kategori; setoran yang belum terverifikasi tidak dihitung sebagai pemasukan/saldo. Koreksi pengeluaran mengurangi kategori dan item budget transaksi asal.
 
-2.2 Export data
+2.2 Export data (belum dimulai)
 - CSV per plan (transaksi tersaring) + ringkasan tagihan per anggota. Opsional PDF nanti.
 
 2.3 Dashboard ringkasan lintas plan
@@ -60,12 +60,13 @@ Opsional / tunda:
 
 ## Fase 3 — UX lanjutan (hasil review aplikasi)
 
-3.1 Setoran cepat "isi sisa target"
+3.1 Setoran cepat "isi sisa target" (langkah berikutnya)
 - Di dialog kontribusi, tombol "Isi sisa target" = `plan_members.target_amount` dikurangi kontribusi terkonfirmasi anggota tersebut; mengurangi salah ketik nominal.
 - Tampilkan sisa kewajiban per anggota di tab Kontribusi.
 
 3.2 Pengeluaran: catatan, kategori, dan kaitan item budget
 - [x] Form pengeluaran menyimpan catatan, kategori, dan kaitan item budget; daftar pengeluaran menampilkan detail tersebut. Migrasi `20261207000001_expense_details.sql` memvalidasi kategori dan item budget terhadap plan.
+- Catatan: kode sudah di-push. Terapkan migrasi `20261207000001_expense_details.sql` ke Supabase sebelum memakai fitur; tes pgTAP database belum dijalankan.
 
 3.3 Filter & pencarian transaksi
 - Daftar kontribusi/pengeluaran/transfer saat ini menampilkan semua baris; tambah filter status & anggota, pencarian nama, dan "muat lebih banyak" agar tetap nyaman saat transaksi banyak.
@@ -86,10 +87,9 @@ Opsional / tunda:
 
 ## Prioritas pengerjaan (value ÷ effort)
 
-1. Fase 2.1 Laporan per plan (nilai tertinggi untuk beda dari catatan manual).
-2. Fase 3.1 Setoran cepat isi sisa target (kecil, langsung terasa tiap setoran).
-3. Fase 2.3 + 3.5 Ringkasan lintas plan & kewajiban pribadi (cepat, sering dipakai).
-4. Fase 3.3 Filter/pencarian transaksi (makin penting seiring data bertambah).
-5. Fase 3.4 Salin ringkasan tagihan (tanpa backend, dampak besar).
-6. Fase 2.2 Export CSV — gabungkan dengan laporan.
-7. Fase 3.6, 3.7, dan GRP-06.
+1. Fase 3.1 Setoran cepat isi sisa target (kecil, langsung terasa tiap setoran).
+2. Fase 2.3 + 3.5 Ringkasan lintas plan & kewajiban pribadi (cepat, sering dipakai).
+3. Fase 3.3 Filter/pencarian transaksi (makin penting seiring data bertambah).
+4. Fase 3.4 Salin ringkasan tagihan (tanpa backend, dampak besar).
+5. Fase 2.2 Export CSV — gabungkan dengan laporan.
+6. Fase 3.6, 3.7, dan GRP-06.

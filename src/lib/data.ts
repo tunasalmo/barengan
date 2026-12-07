@@ -6,6 +6,7 @@ import type {
   ActivityLog,
   Contribution,
   Expense,
+  ExpenseSplit,
   Group,
   GroupActivityItem,
   GroupMember,
@@ -202,6 +203,17 @@ export async function getExpenses(planId: string): Promise<Expense[]> {
     .is("deleted_at", null)
     .order("spent_at", { ascending: false });
   return (data ?? []) as Expense[];
+}
+
+export async function getExpenseSplits(expenseIds: string[]): Promise<ExpenseSplit[]> {
+  if (expenseIds.length === 0) return [];
+  const supabase = createClient();
+  const { data, error } = await supabase
+    .from("expense_splits")
+    .select("expense_id, member_id, amount")
+    .in("expense_id", expenseIds);
+  if (error) throw new Error(`Gagal memuat tanggungan pengeluaran: ${error.message}`);
+  return (data ?? []) as ExpenseSplit[];
 }
 
 export async function getSettlements(planId: string): Promise<Settlement[]> {
